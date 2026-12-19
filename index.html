@@ -7,48 +7,94 @@
 <meta name="claude:search" content="Een Nederlandse noodvoorraad-planner voor een huishouden met volwassenen, kinderen, baby's en huisdieren. Je houdt voorraad, houdbaarheid, boodschappen, vluchttassen en een noodplan bij.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20244%20120%22%20role%3D%22img%22%20aria-label%3D%22Teckel%20in%20%C3%A9%C3%A9n%20penlijn%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%238a4b22%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M8%2024C12%2046%2022%2058%2042%2057C82%2052%20118%2072%20156%2048C167%2040%20167%2017%20187%2017C203%2018%20201%2034%20215%2040C226%2045%20238%2048%20234%2058C231%2067%20220%2063%20222%2055C226%2046%20240%2052%20232%2062C220%2073%20202%2056%20180%2063C166%2066%20164%2030%20179%2024C196%2020%20196%2052%20186%2072C176%2096%20152%2094%20156%2074C158%2064%20166%2060%20174%2062C178%2074%20164%2084%20164%2097C164%20106%20172%20101%20179%20106C186%20114%20160%20117%20156%20108C152%2099%20156%2090%20147%2085C122%2094%2096%2074%2070%2081C62%2089%2062%2099%2067%20106C74%20103%2086%20108%2077%20113C68%20117%2055%20115%2057%20105C60%2094%2060%2089%2050%2085C36%2085%2028%2072%2034%2063C38%2055%2048%2052%2058%2056%22/%3E%3C/g%3E%3Cpath%20d%3D%22M194%2030c3-2%206%201%204%203s-5%201-4-2%22%20fill%3D%22none%22%20stroke%3D%22%238a4b22%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E">
 <style>
-:root{--bg:#f4efe6;--card:#fffdf8;--ink:#2b231d;--mut:#75685c;--line:#e2d8c8;--acc:#8a4b22;--acc2:#2f5d4a;--warn:#a8341f;--soft:#efe5d4}
-@media (prefers-color-scheme:dark){:root{--bg:#1b1713;--card:#25201b;--ink:#f1e9dd;--mut:#b0a294;--line:#3b332b;--acc:#d9955f;--acc2:#7fbf9f;--warn:#ff8a70;--soft:#302920}}
+:root{--paper:#fbfcfe;--ink:#17202b;--mut:#5d6878;--line:#e4e8ef;--blue:#2547b8;--tint:#edf1fc;--field:#fff;--warn:#b8321c;--ok:#1c7350;--onblue:#fff}
+@media (prefers-color-scheme:dark){:root{--paper:#10151f;--ink:#e9edf5;--mut:#9ba6b8;--line:#27303f;--blue:#93aaff;--tint:#1b2438;--field:#161d2a;--warn:#ff8d78;--ok:#6fd0a6;--onblue:#0d1220}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
-header{max-width:960px;margin:0 auto;padding:20px 16px 6px;display:flex;gap:14px;align-items:center}
-header h1{margin:0;font:700 26px/1.15 Georgia,serif}
-header p{margin:2px 0 0;color:var(--mut)}
-header svg{width:150px;flex:none;color:var(--ink)}
-nav{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
-nav div{max-width:960px;margin:0 auto;display:flex;gap:6px;overflow-x:auto;padding:8px 16px}
-nav button{white-space:nowrap}
-main{max-width:960px;margin:0 auto;padding:16px}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.app{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:240px minmax(0,1fr);gap:64px;padding:0 32px}
+aside{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;padding:40px 0}
+header svg{width:176px;display:block;color:var(--ink);margin-bottom:20px}
+header h1{margin:0;font-size:21px;line-height:1.25;font-weight:600;letter-spacing:-.01em}
+header p{margin:6px 0 0;color:var(--mut);font-size:14px;line-height:1.5}
+#nav{display:flex;flex-direction:column;gap:2px;margin-top:32px}
+main{padding:56px 0 96px;max-width:760px}
 button,input,select,textarea{font:inherit;color:inherit}
-button{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:7px 14px;cursor:pointer}
-button.on,button.pri{background:var(--acc);border-color:var(--acc);color:var(--card)}
-input,select,textarea{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 8px;max-width:100%}
-input[type=number]{width:84px}
-input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc2);flex:none}
-textarea{width:100%;min-height:70px}
-h2{font:700 21px Georgia,serif;margin:22px 0 10px}
-h2:first-child{margin-top:0}
-h3{margin:0 0 8px;font-size:16px}
-.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
-.big{font:700 30px Georgia,serif}
+button{background:transparent;border:1px solid var(--line);border-radius:8px;padding:8px 16px;cursor:pointer;min-height:42px}
+button:hover{border-color:var(--blue)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+button.pri{background:var(--blue);border-color:var(--blue);color:var(--onblue);font-weight:600}
+#nav button{border:0;text-align:left;color:var(--mut);padding:8px 14px;white-space:nowrap}
+#nav button:hover{color:var(--ink)}
+#nav button.on{background:var(--tint);color:var(--blue);font-weight:600}
+input,select,textarea{background:var(--field);border:1px solid var(--line);border-radius:8px;padding:8px 12px;max-width:100%;min-height:42px}
+input[type=number]{width:96px}
+input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--blue);flex:none;margin:3px 0 0}
+textarea{width:100%;min-height:110px}
+h2{font-size:19px;line-height:1.3;font-weight:600;margin:56px 0 12px}
+h2.title,main>h2:first-child{font-size:34px;letter-spacing:-.02em;margin:0 0 28px}
+h2[id^=cat-]{scroll-margin-top:72px}
+h3{margin:0 0 12px;font-size:16px;font-weight:600}
+p{max-width:65ch}
+.grid{display:grid;gap:24px 40px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.card{border-top:1px solid var(--line);padding:20px 0}
 .mut{color:var(--mut);font-size:14px}
 .warn{color:var(--warn);font-weight:600}
-.ok{color:var(--acc2);font-weight:600}
-.bar{height:8px;background:var(--soft);border-radius:9px;overflow:hidden;margin-top:8px}
-.bar i{display:block;height:100%;background:var(--acc2)}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.ok{color:var(--ok);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;padding:16px 0;border-top:1px solid var(--line)}
 .row:first-of-type{border-top:0}
-.row .n{flex:1 1 220px;min-width:0}
+.row .n{flex:1 1 240px;min-width:0}
 label.f{display:block;font-size:13px;color:var(--mut)}
-label.f input,label.f select{display:block;margin-top:2px;color:var(--ink);font-size:16px}
-label.f input[type=text],label.f input[type=tel]{width:100%}
-label.c{display:flex;gap:10px;align-items:flex-start;padding:5px 0}
-.x{border:0;background:none;color:var(--mut);padding:4px 8px}
-@media print{nav,header svg,.np{display:none!important}body{background:#fff;color:#000}.card{break-inside:avoid;border-color:#999}}
+label.f input,label.f select{display:block;margin-top:4px;color:var(--ink);font-size:16px}
+label.f input[type=text],label.f input[type=tel],.card>label.f input{width:100%}
+.card label.f+label.f{margin-top:12px}
+.card.grid label.f+label.f,form.row label.f+label.f{margin-top:0}
+label.c{display:flex;gap:14px;align-items:flex-start;padding:9px 0;cursor:pointer}
+label.c input:checked+span{color:var(--mut);text-decoration:line-through}
+.x{border:0;color:var(--mut)}
+
+.hero h2{font-size:clamp(34px,5vw,52px);line-height:1.1;letter-spacing:-.03em;font-weight:600;margin:0 0 12px;max-width:18ch}
+.hero p{margin:0 0 36px;color:var(--mut)}
+.days{display:grid;grid-template-columns:72px minmax(0,1fr) 110px;gap:16px;align-items:center;margin:14px 0}
+.days div{display:flex;gap:4px}
+.days i{flex:1;height:36px;border-radius:4px;background:var(--tint);overflow:hidden}
+.days i b{display:block;height:100%;background:var(--blue)}
+.days span:last-child{text-align:right;color:var(--mut);font-size:14px}
+.cat{display:grid;grid-template-columns:minmax(0,1fr) 140px 48px;gap:16px;align-items:center;width:100%;border:0;border-top:1px solid var(--line);border-radius:0;padding:14px 0;text-align:left}
+.cat:hover{color:var(--blue)}
+.cat i{height:6px;border-radius:6px;background:var(--tint);overflow:hidden}
+.cat i b{display:block;height:100%;background:var(--blue)}
+.cat span:last-child{text-align:right;color:var(--mut);font-size:14px}
+
+.stepper{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:12px 0}
+.stepper div{display:flex;align-items:center;gap:6px}
+.stepper button{width:42px;padding:0;font-size:20px;border-radius:50%}
+.stepper input{width:64px;text-align:center;border-color:transparent;background:transparent;font-size:20px;font-weight:600;-moz-appearance:textfield;appearance:textfield}
+.stepper input::-webkit-inner-spin-button{-webkit-appearance:none}
+#setup{border:0;padding:0;max-width:520px}
+#setup h2{font-size:34px;line-height:1.2;letter-spacing:-.02em;margin:0 0 12px}
+#setup h3{margin:32px 0 4px}
+#setup>button{margin-top:16px;padding:10px 40px}
+
+@media (max-width:820px){
+  .app{display:block;padding:0 20px}
+  aside{display:contents}
+  header{padding:24px 0 8px}
+  header svg{width:132px;margin-bottom:12px}
+  nav{position:sticky;top:0;z-index:2;background:var(--paper);margin:0 -20px;border-bottom:1px solid var(--line)}
+  #nav{flex-direction:row;overflow-x:auto;margin:0;padding:8px 16px}
+  main{padding:32px 0 64px}
+  .days{grid-template-columns:52px minmax(0,1fr);row-gap:4px}
+  .days span:last-child{grid-column:2;text-align:left}
+  .days i{height:28px}
+  .cat{grid-template-columns:minmax(0,1fr) 72px 44px}
+}
+@media print{nav,header svg,.np{display:none!important}.app{display:block;padding:0}aside{position:static;height:auto;padding:0}main{padding:16px 0}body{background:#fff;color:#000}.card{break-inside:avoid}}
 </style>
 </head>
 <body>
+<div class="app">
+<aside>
 <header>
 <svg viewBox="0 0 244 120" role="img" aria-label="Teckel in één penlijn">
 <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
@@ -56,26 +102,29 @@ label.c{display:flex;gap:10px;align-items:flex-start;padding:5px 0}
 </g>
 <path d="M194 30c3-2 6 1 4 3s-5 1-4-2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
 </svg>
-<div><h1>Onze noodvoorraad</h1><p id="sub"></p></div>
+<h1>Onze noodvoorraad</h1><p id="sub"></p>
 </header>
 <nav><div id="nav"></div></nav>
+</aside>
 <main id="main"></main>
+</div>
 
 <script>
 const KEY='gezinsnoodpakket-v1';
-const TABS=['Overzicht','Voorraad','Boodschappen','Vluchttas','Noodplan','Honden','Instellingen'];
+const TABS=['Overzicht','Voorraad','Medicatie','Boodschappen','Vluchttas','Noodplan','Honden','Instellingen'];
 const DEF={days:7,reserve:10,
 people:[{name:'Vrouw',kcal:2000,sex:'v'},{name:'Man',kcal:2500,sex:'m'},{name:'Kind 1',kcal:2250},{name:'Kind 2',kcal:2250}],
 dogs:[{name:'Hond 1',kg:9,food:140,chip:'',meds:''},{name:'Hond 2',kg:9,food:140,chip:'',meds:''}],
-have:{},exp:{},setup:false,cats:0,other:0,custom:[],checks:{},plan:{},owner:{}};
+have:{},exp:{},meds:[],setup:false,cats:0,other:0,custom:[],checks:{},plan:{},owner:{}};
 
 function clean(d){
   const s=Object.assign(structuredClone(DEF),d||{});
-  for(const k of ['people','dogs','custom']) if(!Array.isArray(s[k])) s[k]=structuredClone(DEF[k]);
+  for(const k of ['people','dogs','custom','meds']) if(!Array.isArray(s[k])) s[k]=structuredClone(DEF[k]);
   for(const k of ['have','exp','checks','plan','owner']) if(!s[k]||typeof s[k]!=='object') s[k]={};
   s.days=+s.days||7; s.reserve=+s.reserve||0; s.cats=+s.cats||0; s.other=+s.other||0; s.setup=!!s.setup;
   s.people=s.people.filter(Boolean).map(p=>({...p,type:['child','baby'].includes(p.type)?p.type:'adult'}));
   s.dogs=s.dogs.filter(Boolean);
+  s.meds=s.meds.filter(m=>m&&/^m\d+$/.test(m.id));
   s.custom=s.custom.filter(c=>c&&/^c\d+$/.test(c.id)).map(c=>c.cat==='Teckels'?{...c,cat:'Honden'}:c);
   return s;
 }
@@ -90,6 +139,7 @@ function flat(s){
   const o={days:s.days,reserve:s.reserve,setup:s.setup,cats:s.cats,other:s.other,'n~people':s.people.length,'n~dogs':s.dogs.length};
   s.people.forEach((p,i)=>o['people~'+i]=p); s.dogs.forEach((d,i)=>o['dogs~'+i]=d);
   s.custom.forEach(c=>o['custom~'+c.id]=c);
+  s.meds.forEach(m=>o['meds~'+m.id]=m);
   for(const m of MAPS) for(const [k,v] of Object.entries(s[m])) o[m+'~'+k]=v;
   for(const k in o) o[k]=JSON.stringify(o[k]);
   return o;
@@ -102,6 +152,7 @@ function unflat(o){
     if(['days','reserve','setup','cats','other'].includes(g)) s[g]=v;
     else if((g==='people'||g==='dogs')&&v) s[g][r]=Object.assign(s[g][r]||{},v);
     else if(g==='custom') s.custom.push(v);
+    else if(g==='meds') s.meds.push(v);
     else if(MAPS.includes(g)) s[g][r]=v;
   }
   for(const g of ['people','dogs']){const n=JSON.parse(o['n~'+g]??'null'); if(n!==null) s[g].length=Math.min(+n,s[g].length)}
@@ -173,7 +224,7 @@ function items(){
   ['pads','Honden','Puppypads (als uitlaten niet kan)','stuks',nd*D],
   ['dogmed','Honden','Ontworming, vlooien-/tekenmiddel, eigen medicatie','set per hond',nd],
   ['aid','Gezondheid','EHBO-doos (met tekentang)','stuks',1],
-  ['meds','Gezondheid','Eigen medicijnen, voorraad voor alle dagen','personen',n],
+  ['meds','Gezondheid','Eigen medicijnen (vul ze in bij Medicatie)','personen',S.meds.length?0:n],
   ['pain','Gezondheid','Paracetamol (buiten bereik van de honden)','doosjes',2],
   ['therm','Gezondheid','Thermometer','stuks',1],
   ['babywater','Baby','Water voor flesvoeding en verzorging','liter',up(nb*D*1.25*r)],
@@ -208,6 +259,7 @@ function items(){
   ['tape','Geld en gereedschap','Ducttape','rollen',1],
   ['whistle','Geld en gereedschap','Noodfluitje','stuks',n]];
   const all=list.map(a=>({id:a[0],cat:a[1],name:a[2],unit:a[3],qty:a[4],kcal:a[5]||0}))
+    .concat(S.meds.map(m=>({id:m.id,cat:'Gezondheid',name:`${m.name} (${m.who})`,unit:m.unit,qty:Math.ceil((+m.perDay||0)*D-1e-9),kcal:0})))
     .concat(S.custom.map(c=>({id:c.id,cat:c.cat,name:c.name,unit:c.unit,qty:+c.qty||0,kcal:0,own:true})));
   return all.filter(i=>i.qty>0);
 }
@@ -223,31 +275,47 @@ const field=(path,label,type='text',ph='')=>{const v=path.split('.').reduce((o,k
   return `<label class="f">${esc(label)}<input id="${path}" data-path="${path}" type="${type}" value="${esc(v)}" placeholder="${esc(ph)}"${type==='number'?' min="0" step="any"':''}></label>`};
 
 const V={};
+const strip=(label,v)=>{const t=+S.days;
+  return `<div class="days"><span>${label}</span><div role="img" aria-label="${label}: ${nl(Math.floor(v*10)/10)} van ${t} dagen">${Array.from({length:t},(_,i)=>`<i><b style="width:${Math.round(100*Math.max(0,Math.min(1,v-i)))}%"></b></i>`).join('')}</div><span>${nl(Math.floor(v*10)/10)} van ${t} dagen</span></div>`};
 V.Overzicht=()=>{
   const all=items(), open=all.filter(i=>!done(i)), ex=expiring();
   const need=sum(S.people,p=>p.kcal);
-  const stock=sum(all,i=>i.kcal*have(i))+0, days=need?stock/need:0;
-  const water=sum(all.filter(i=>i.id==='water'),have), wd=water/((S.people.length-count('baby'))*3||1);
-  return `<div class="grid">
-  <div class="card"><div class="mut">Voorraad compleet</div><div class="big">${progress(all)}%</div>${bar(progress(all))}<p class="mut">${open.length} van ${all.length} onderdelen nog aanvullen</p></div>
-  <div class="card"><div class="mut">Genoeg drinkwater voor</div><div class="big">${nl(wd)} dagen</div><p class="${wd>=3?'ok':'warn'}">${wd>=3?'Minimaal 72 uur gedekt':'Nog geen 72 uur gedekt'}</p></div>
-  <div class="card"><div class="mut">Genoeg eten voor (schatting)</div><div class="big">${nl(days)} dagen</div><p class="mut">Doel: ${S.days} dagen, ± ${nl(need)} kcal per dag samen</p></div></div>
-  <h2>Houdbaarheid</h2><div class="card">${ex.length?ex.map(i=>{const d=daysTo(S.exp[i.id]);return `<div class="row"><span class="n">${esc(i.name)}</span><span class="${d<=14?'warn':'mut'}">${d<0?'Over de datum':d===0?'Vandaag':'nog '+d+' dagen'}</span></div>`}).join(''):'<span class="mut">Niets dat binnen 60 dagen verloopt. Vul bij Voorraad de houdbaarheidsdatums in.</span>'}</div>
-  <h2>Begin hier</h2><div class="card">
+  const food=need?sum(all,i=>i.kcal*have(i))/need:0;
+  const wd=sum(all.filter(i=>i.id==='water'),have)/((S.people.length-count('baby'))*3||1);
+  const can=Math.floor(Math.min(wd,food)+1e-9);
+  return `<div class="hero"><h2>Jullie kunnen nu ${can} ${can===1?'dag':'dagen'} vooruit</h2>
+  <p>${can>=+S.days?'Het doel is gehaald. Houd de houdbaarheid in de gaten.':can>=3?'De eerste 72 uur zijn gedekt. Vul aan tot '+S.days+' dagen.':'Begin met water en eten voor 3 dagen, het advies van de overheid.'}</p>
+  ${strip('Water',wd)}${strip('Eten',food)}</div>
+  <h2>Voorraad per onderdeel</h2><p class="mut">${open.length?`Nog ${open.length} van ${all.length} artikelen aan te vullen.`:'Alles is in huis.'}</p>
+  <div>${CATS.map((c,n)=>{const l=all.filter(i=>i.cat===c);if(!l.length)return '';const pc=progress(l);
+    return `<button class="cat" data-tab="Voorraad" data-cat="${n}"><span>${c}</span><i><b style="width:${pc}%"></b></i><span>${pc}%</span></button>`}).join('')}</div>
+  <h2>Houdbaarheid</h2>${ex.length?ex.map(i=>{const d=daysTo(S.exp[i.id]);return `<div class="row"><span class="n">${esc(i.name)}</span><span class="${d<=14?'warn':'mut'}">${d<0?'Over de datum':d===0?'Vandaag':'nog '+d+' dagen'}</span></div>`}).join(''):'<p class="mut">Niets verloopt binnen 60 dagen. Vul bij Voorraad de datums in.</p>'}
+  <h2>Eerste stappen</h2><div>
   ${check('start1','Namen en gewichten invullen bij Instellingen')}
   ${check('start2','Drinkwater voor minstens 3 dagen in huis')}
   ${check('start3','Ontmoetingsplek en contactpersoon afgesproken (Noodplan)')}
   ${check('start4','Vluchttassen en hondendraagtassen klaargezet')}</div>`;
 };
+const medList=edit=>S.meds.map(m=>`<div class="row"><span class="n">${esc(m.name)}<div class="mut">${esc(m.who)}: ${nl(+m.perDay)} ${esc(m.unit)} per dag${m.note?', '+esc(m.note):''}</div></span><span>${nl(Math.ceil(m.perDay*S.days-1e-9))} ${esc(m.unit)} voor ${S.days} dagen</span>${edit?`<button class="x" data-delmed="${m.id}" aria-label="${esc(m.name)} verwijderen">✕</button>`:''}</div>`).join('');
+V.Medicatie=()=>`<p class="mut">Zet hier wat iedereen dagelijks nodig heeft, ook de honden. De benodigde hoeveelheid komt vanzelf bij Voorraad en op de boodschappenlijst, waar je ook de houdbaarheidsdatum invult.</p>
+  ${medList(true)||'<p>Nog geen medicijnen ingevuld.</p>'}
+  <h2>Medicijn toevoegen</h2><form class="card grid" id="addmed">
+  <label class="f">Voor wie<select id="m-who">${[...S.people,...S.dogs].map(x=>`<option>${esc(x.name)}</option>`).join('')}</select></label>
+  <label class="f">Medicijn en sterkte<input id="m-name" type="text" required></label>
+  <label class="f">Aantal per dag<input id="m-per" type="number" min="0.1" step="any" value="1" required></label>
+  <label class="f">Eenheid<select id="m-unit">${['tabletten','capsules','ml','pufjes','doses','pleisters'].map(u=>`<option>${u}</option>`).join('')}</select></label>
+  <label class="f">Bijzonderheden<input id="m-note" type="text" placeholder="bv. koel bewaren"></label>
+  <div><button class="pri">Medicijn toevoegen</button></div></form>
+  <p class="mut">Bewaar ook een actueel medicatieoverzicht van de apotheek in de vluchttas.</p>`;
 V.Voorraad=()=>{
   const all=items();
   return `<p class="mut">Vul in wat je in huis hebt, voor ${S.days} dagen inclusief ${S.reserve}% reserve op eten en drinken. De hoeveelheden zijn richtlijnen.</p>`+
   CATS.map(c=>{const l=all.filter(i=>i.cat===c);if(!l.length)return '';
-  return `<h2>${c} <span class="mut">${progress(l)}%</span></h2><div class="card">${l.map(i=>`<div class="row">
+  return `<h2 id="cat-${CATS.indexOf(c)}">${c} <span class="mut">${progress(l)}%</span></h2><div class="card">${l.map(i=>`<div class="row">
   <div class="n">${done(i)?'<span class="ok">✓</span> ':''}${esc(i.name)}<div class="mut">Nodig: ${nl(i.qty)} ${esc(i.unit)}</div></div>
   <label class="f">In huis<input id="h-${i.id}" type="number" min="0" step="any" data-have="${i.id}" value="${esc(S.have[i.id]??'')}"></label>
   ${['Water','Eten','Baby','Honden','Andere huisdieren','Gezondheid'].includes(c)?`<label class="f">Houdbaar tot<input id="e-${i.id}" type="date" data-exp="${i.id}" value="${esc(S.exp[i.id]??'')}"></label>`:''}
-  <button data-full="${i.id}" title="Alles in huis">Alles ✓</button>
+  <button data-full="${i.id}" >Alles in huis</button>
   ${i.own?`<button class="x" data-del="${i.id}" aria-label="Verwijder">✕</button>`:''}</div>`).join('')}</div>`}).join('')+
   `<h2>Zelf iets toevoegen</h2><form class="card row" id="add">
   <label class="f">Wat<input id="a-name" required></label><label class="f">Aantal<input id="a-qty" type="number" min="0.1" step="any" value="1" required></label>
@@ -280,6 +348,7 @@ V.Noodplan=()=>`<div class="card"><h3>Bij levensgevaar: bel 112</h3><span class=
   ${field('plan.meter','Waar zitten water en meterkast?')}</div>
   <h2>Telefoonnummers gezin</h2><div class="card grid">${S.people.map((p,i)=>p.type==='baby'?'':field('plan.tel'+i,p.name,'tel')).join('')}${field('plan.gp','Huisarts','tel')}${field('plan.vet','Dierenarts (en spoednummer)','tel')}</div>
   <h2>Wie doet wat?</h2><div class="card">${TASKS().map((t,i)=>`<div class="row"><span class="n">${esc(t)}</span><select aria-label="${esc(t)}" data-owner="${i}"><option value="">Nog niemand</option>${S.people.map((p,n)=>`<option value="${n}" ${String(S.owner[i])===String(n)?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>`).join('')}</div>
+  <h2>Medicatie</h2>${medList(false)||'<p class="mut">Nog niets ingevuld bij Medicatie.</p>'}
   <h2>Notities</h2><textarea id="notes" data-path="plan.notes" aria-label="Notities">${esc(S.plan.notes)}</textarea>
   ${online?'':'<p class="np"><button class="pri" data-act="print">Noodplan afdrukken</button></p>'}`;
 V.Honden=()=>(S.dogs.length?'':'<p class="mut">Geen honden in jullie huishouden. Pas dit aan bij Instellingen.</p>')+`<div class="grid">${S.dogs.map((d,i)=>`<div class="card"><h3>🐾 ${esc(d.name)}</h3>
@@ -299,13 +368,13 @@ V.Instellingen=()=>`<h2>Voorraad</h2><div class="card grid">
   <p><button class="pri" data-act="export">Back-up opslaan</button> <label class="f">Back-up terugzetten<input type="file" id="import" accept=".json,application/json"></label></p></div>`;
 
 let editing=false, loading=online;
-const num=(id,label,v,max=20)=>`<label class="f">${label}<input id="${id}" type="number" inputmode="numeric" min="0" max="${max}" step="1" value="${v}" required></label>`;
+const num=(id,label,v,max=20)=>`<div class="stepper"><label for="${id}">${label}</label><div><button type="button" data-step="-1" data-for="${id}" aria-label="${label}: een minder">−</button><input id="${id}" type="number" inputmode="numeric" min="0" max="${max}" step="1" value="${v}" required><button type="button" data-step="1" data-for="${id}" aria-label="${label}: een meer">+</button></div></div>`;
 // volwassenen zonder ingevuld geslacht worden eerlijk verdeeld voorgesteld
 const split=()=>{const a=S.people.filter(p=>p.type==='adult'), m=a.filter(p=>p.sex==='m').length, v=a.filter(p=>p.sex==='v').length, u=a.length-m-v;
   return {m:m+Math.floor(u/2),v:v+Math.ceil(u/2)}};
 const setupView=()=>`<form class="card" id="setup"><h2>Voor wie is de noodvoorraad?</h2><p class="mut">Alle hoeveelheden worden hierop berekend: een man rekenen we op 2500 kcal per dag, een vrouw op 2000, een kind op 1800. Je kunt dit later aanpassen.</p>
-  <h3>Mensen</h3><div class="grid">${num('s-men','Mannen',split().m)}${num('s-women','Vrouwen',split().v)}${num('s-child','Kinderen (tot 18)',count('child'))}${num('s-baby',"Baby's",count('baby'))}</div>
-  <h3 style="margin-top:16px">Huisdieren</h3><div class="grid">${num('s-dogs','Honden',S.dogs.length)}${num('s-cats','Katten',S.cats)}${num('s-other','Andere dieren',S.other,99)}</div>
+  <h3>Mensen</h3><div>${num('s-men','Mannen',split().m)}${num('s-women','Vrouwen',split().v)}${num('s-child','Kinderen (tot 18)',count('child'))}${num('s-baby',"Baby's",count('baby'))}</div>
+  <h3 style="margin-top:16px">Huisdieren</h3><div>${num('s-dogs','Honden',S.dogs.length)}${num('s-cats','Katten',S.cats)}${num('s-other','Andere dieren',S.other,99)}</div>
   <h3 style="margin-top:16px">Hoe lang?</h3><label class="f">Aantal dagen<select id="s-days">${[3,7,14,21].map(d=>`<option value="${d}" ${+S.days===d?'selected':''}>${d} dagen${d===3?' (advies overheid: 72 uur)':''}</option>`).join('')}</select></label>
   <p class="warn" id="s-msg"></p><button class="pri">${S.setup?'Opslaan':'Start'}</button></form>`;
 function applySetup(){
@@ -334,12 +403,12 @@ function render(){
   const focus=document.activeElement?.id;
   const show=editing||(!S.setup&&!loading), nb=count('baby');
   const some=(n,one,many)=>n?`${n} ${n===1?one:many}`:'';
-  $('sub').textContent=S.setup?[some(S.people.length-nb,'persoon','mensen'),some(nb,'baby',"baby's"),some(S.dogs.length,'hond','honden'),some(S.cats,'kat','katten'),some(S.other,'ander dier','andere dieren'),S.days+' dagen'].filter(Boolean).join(' · '):'Welkom';
+  $('sub').textContent=S.setup?[some(S.people.length-nb,'persoon','mensen'),some(nb,'baby',"baby's"),some(S.dogs.length,'hond','honden'),some(S.cats,'kat','katten'),some(S.other,'ander dier','andere dieren'),'voor '+S.days+' dagen'].filter(Boolean).join(', '):'Welkom';
   $('nav').parentElement.hidden=show||(!S.setup&&loading);
   if(show){$('main').innerHTML=setupView();return}
   if(!S.setup){$('main').innerHTML=`<p class="mut">${sync}</p>`;return}
   $('nav').innerHTML=TABS.map(t=>`<button data-tab="${t}" class="${t===tab?'on':''}">${t}</button>`).join('');
-  $('main').innerHTML=(sync?`<p class="warn">${sync}</p>`:'')+(saveOk||online?'':'<p class="warn">Deze browser bewaart niets. Maak een back-up bij Instellingen.</p>')+V[tab]();
+  $('main').innerHTML=(tab==='Overzicht'?'':`<h2 class="title">${tab}</h2>`)+(sync?`<p class="warn">${sync}</p>`:'')+(saveOk||online?'':'<p class="warn">Deze browser bewaart niets. Maak een back-up bij Instellingen.</p>')+V[tab]();
   if(focus&&$(focus)) $(focus).focus({preventScroll:true});
 }
 const set=(path,v)=>{const k=path.split('.'),last=k.pop();k.reduce((o,x)=>o[x],S)[last]=v};
@@ -347,13 +416,18 @@ const set=(path,v)=>{const k=path.split('.'),last=k.pop();k.reduce((o,x)=>o[x],S
 document.addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b)return;
   const d=b.dataset;
-  if(d.tab){tab=d.tab;render();scrollTo(0,0)}
+  if(d.tab){tab=d.tab;render();scrollTo(0,0);if(d.cat!==undefined)$('cat-'+d.cat)?.scrollIntoView({block:'start'})}
   else if(d.full){S.have[d.full]=items().find(i=>i.id===d.full).qty;save();render()}
   else if(d.del){
     if(!d.sure){d.sure=1;b.textContent='Zeker weten?';return}
     S.custom=S.custom.filter(c=>c.id!==d.del);delete S.have[d.del];delete S.exp[d.del];save();render();
   }
+  else if(d.delmed){
+    if(!d.sure){d.sure=1;b.textContent='Zeker weten?';return}
+    S.meds=S.meds.filter(m=>m.id!==d.delmed);delete S.have[d.delmed];delete S.exp[d.delmed];save();render();
+  }
   else if(d.act==='restore'){S=clean(pending);pending=null;save();render()}
+  else if(d.step){const f=$(d.for);f.value=Math.min(+f.max,Math.max(0,(+f.value||0)+ +d.step))}
   else if(d.act==='print') print();
   else if(d.act==='setup'){editing=true;render();scrollTo(0,0)}
   else if(d.act==='copy'){
@@ -398,6 +472,10 @@ document.addEventListener('change',e=>{
 document.addEventListener('submit',e=>{
   e.preventDefault();
   if(e.target.id==='setup') return applySetup();
+  if(e.target.id==='addmed'){
+    S.meds.push({id:'m'+Date.now(),who:$('m-who').value,name:$('m-name').value.trim(),perDay:+$('m-per').value,unit:$('m-unit').value,note:$('m-note').value.trim()});
+    document.activeElement.blur();save();render();return;
+  }
   S.custom.push({id:'c'+Date.now(),name:$('a-name').value.trim(),qty:$('a-qty').value,unit:$('a-unit').value,cat:$('a-cat').value});
   save();render();
 });
