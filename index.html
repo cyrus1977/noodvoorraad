@@ -111,20 +111,34 @@ label.c input:checked+span{color:var(--mut);text-decoration:line-through}
 
 <script>
 const KEY='gezinsnoodpakket-v1';
-const TABS=['Overzicht','Voorraad','Medicatie','Boodschappen','Vluchttas','Noodplan','Honden','Instellingen'];
+const TABS=['Overzicht','Voorraad','Medicatie','Boodschappen','Stroom en koken','Vluchttas','Noodplan','Honden','Instellingen'];
 const DEF={days:7,reserve:10,
 people:[{name:'Vrouw',kcal:2000,sex:'v'},{name:'Man',kcal:2500,sex:'m'},{name:'Kind 1',kcal:2250},{name:'Kind 2',kcal:2250}],
 dogs:[{name:'Hond 1',kg:9,food:140,chip:'',meds:''},{name:'Hond 2',kg:9,food:140,chip:'',meds:''}],
-have:{},exp:{},meds:[],setup:false,cats:0,other:0,custom:[],checks:{},plan:{},owner:{}};
+have:{},exp:{},meds:[],use:{},setup:false,cats:0,other:0,custom:[],checks:{},plan:{},owner:{}};
 
 function clean(d){
   const s=Object.assign(structuredClone(DEF),d||{});
   for(const k of ['people','dogs','custom','meds']) if(!Array.isArray(s[k])) s[k]=structuredClone(DEF[k]);
-  for(const k of ['have','exp','checks','plan','owner']) if(!s[k]||typeof s[k]!=='object') s[k]={};
+  for(const k of ['have','exp','checks','plan','owner','use']) if(!s[k]||typeof s[k]!=='object') s[k]={};
   s.days=+s.days||7; s.reserve=+s.reserve||0; s.cats=+s.cats||0; s.other=+s.other||0; s.setup=!!s.setup;
   s.people=s.people.filter(Boolean).map(p=>({...p,type:['child','baby'].includes(p.type)?p.type:'adult'}));
   s.dogs=s.dogs.filter(Boolean);
   s.meds=s.meds.filter(m=>m&&/^m\d+$/.test(m.id));
+  // vaste id per persoon en hond; oude gegevens stonden op volgorde, dus die volgorde is het id
+  const withId=(l,k)=>l.map((x,i)=>({...x,[k]:/^[a-z0-9]+$/.test(x[k])?x[k]:String(i)}));
+  s.people=withId(s.people,'pid'); s.dogs=withId(s.dogs,'did');
+  if(Object.keys(s.owner).some(k=>/^\d+$/.test(k))){
+    const ids=['gas',...s.dogs.map(d=>'dog-'+d.did),'bags','meds','buren','contact','deuren'], o={};
+    for(const [k,v] of Object.entries(s.owner)){
+      if(!/^\d+$/.test(k)) o[k]=v;
+      else if(ids[k]&&o[ids[k]]===undefined) o[ids[k]]=v===''?'':s.people[v]?.pid??'';
+    }
+    s.owner=o;
+  }
+  s.meds=s.meds.map(m=>{if(m.whoId) return m;
+    const p=s.people.find(x=>x.name===m.who), d=s.dogs.find(x=>x.name===m.who);
+    return p?{...m,whoId:'p'+p.pid}:d?{...m,whoId:'d'+d.did}:m});
   s.custom=s.custom.filter(c=>c&&/^c\d+$/.test(c.id)).map(c=>c.cat==='Teckels'?{...c,cat:'Honden'}:c);
   return s;
 }
@@ -134,7 +148,7 @@ const cache=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){saveOk
 
 // Online (claude.ai): elk onderdeel is een eigen document, zodat twee gezinsleden elkaar niet overschrijven.
 const online=!!window.claude?.use;
-const MAPS=['have','exp','checks','plan','owner'];
+const MAPS=['have','exp','checks','plan','owner','use'];
 function flat(s){
   const o={days:s.days,reserve:s.reserve,setup:s.setup,cats:s.cats,other:s.other,'n~people':s.people.length,'n~dogs':s.dogs.length};
   s.people.forEach((p,i)=>o['people~'+i]=p); s.dogs.forEach((d,i)=>o['dogs~'+i]=d);
@@ -189,6 +203,9 @@ async function connect(){
     const first=!col; col=c;
     if(first) for(const k in queue){write(k,queue[k]); if(queue[k]===undefined) delete o[k]; else o[k]=queue[k]}
     S=unflat(o); base=flat(S); cache(); sync=''; loading=false;
+    // omgezette taakverdeling ook online bewaren
+    const moved=Object.keys(base).filter(k=>k.startsWith('owner~')&&!(k in o));
+    if(moved.length){moved.forEach(k=>delete base[k]); save()}
     if(typing()) stale=true; else render();
   },()=>{clearTimeout(timer);fail()});
 }
@@ -198,6 +215,8 @@ const $=id=>document.getElementById(id);
 const sum=(a,f)=>a.reduce((t,x)=>t+(+f(x)||0),0);
 const nl=n=>n.toLocaleString('nl-NL',{maximumFractionDigits:1});
 
+// gasverbruik voor water koken en opwarmen: ongeveer 15 gram per persoon per dag
+const gasPerDay=()=>+S.use.gas||(S.people.length-S.people.filter(p=>p.type==='baby').length)*15;
 const count=t=>S.people.filter(p=>p.type===t).length;
 // [id, categorie, naam, eenheid, hoeveelheid, kcal per eenheid]
 function items(){
@@ -222,7 +241,7 @@ function items(){
   ['dogtreat','Honden','Hondensnacks','zakjes',up(D/7)*nd],
   ['poop','Honden','Poepzakjes','stuks',nd*3*D],
   ['pads','Honden','Puppypads (als uitlaten niet kan)','stuks',nd*D],
-  ['dogmed','Honden','Ontworming, vlooien-/tekenmiddel, eigen medicatie','set per hond',nd],
+  ['dogmed','Honden','Ontworming en vlooien-/tekenmiddel','set per hond',nd],
   ['aid','Gezondheid','EHBO-doos (met tekentang)','stuks',1],
   ['meds','Gezondheid','Eigen medicijnen (vul ze in bij Medicatie)','personen',S.meds.length?0:n],
   ['pain','Gezondheid',pets()?'Paracetamol (buiten bereik van huisdieren)':'Paracetamol','doosjes',2],
@@ -242,9 +261,12 @@ function items(){
   ['torch','Licht, warmte en stroom','Zaklamp of hoofdlamp','stuks',n],
   ['batt','Licht, warmte en stroom','Reservebatterijen','sets',n],
   ['radio','Licht, warmte en stroom','Radio op batterij of slinger','stuks',1],
-  ['power','Licht, warmte en stroom','Opgeladen powerbank','stuks',n],
+  ['power','Licht, warmte en stroom','Opgeladen powerbank, minstens 10.000 mAh','stuks',n],
   ['blank','Licht, warmte en stroom','Warme deken of slaapzak','stuks',all_],
-  ['stove','Licht, warmte en stroom','Kooktoestel voor buiten + brandstof','set',1],
+  ['stove','Licht, warmte en stroom','Kooktoestel voor buiten','stuks',1],
+  ['gas','Licht, warmte en stroom','Gasflesjes van 230 gram','stuks',up(D*gasPerDay()*r/230)],
+  ['smoke','Licht, warmte en stroom','Werkende rookmelder','stuks',1],
+  ['fireblanket','Licht, warmte en stroom','Blusdeken of brandblusser','stuks',1],
   ['match','Licht, warmte en stroom','Lucifers of aanstekers','stuks',3],
   ['co','Licht, warmte en stroom','Koolmonoxidemelder','stuks',1],
   ['tp','Hygiëne','Toiletpapier','rollen',up(pd/5)],
@@ -259,7 +281,7 @@ function items(){
   ['tape','Geld en gereedschap','Ducttape','rollen',1],
   ['whistle','Geld en gereedschap','Noodfluitje','stuks',n]];
   const all=list.map(a=>({id:a[0],cat:a[1],name:a[2],unit:a[3],qty:a[4],kcal:a[5]||0}))
-    .concat(S.meds.map(m=>({id:m.id,cat:'Gezondheid',name:`${m.name} (${m.who})`,unit:m.unit,qty:Math.ceil((+m.perDay||0)*D-1e-9),kcal:0})))
+    .concat(S.meds.map(m=>({id:m.id,cat:'Gezondheid',name:`${m.name} (${who(m)})`,unit:m.unit,qty:Math.ceil((+m.perDay||0)*D-1e-9),kcal:0})))
     .concat(S.custom.map(c=>({id:c.id,cat:c.cat,name:c.name,unit:c.unit,qty:+c.qty||0,kcal:0,own:true})));
   return all.filter(i=>i.qty>0);
 }
@@ -297,11 +319,12 @@ V.Overzicht=()=>{
   ${check('start3','Ontmoetingsplek en contactpersoon afgesproken (Noodplan)')}
   ${check('start4',S.dogs.length?'Vluchttassen en hondendraagtassen klaargezet':'Vluchttassen klaargezet')}</div>`;
 };
-const medList=edit=>S.meds.map(m=>`<div class="row"><span class="n">${esc(m.name)}<div class="mut">${esc(m.who)}: ${nl(+m.perDay)} ${esc(m.unit)} per dag${m.note?', '+esc(m.note):''}</div></span><span>${nl(Math.ceil(m.perDay*S.days-1e-9))} ${esc(m.unit)} voor ${S.days} dagen</span>${edit?`<button class="x" data-delmed="${m.id}" aria-label="${esc(m.name)} verwijderen">✕</button>`:''}</div>`).join('');
+const who=m=>(S.people.find(p=>'p'+p.pid===m.whoId)||S.dogs.find(d=>'d'+d.did===m.whoId))?.name??m.who;
+const medList=edit=>S.meds.map(m=>`<div class="row"><span class="n">${esc(m.name)}<div class="mut">${esc(who(m))}: ${nl(+m.perDay)} ${esc(m.unit)} per dag${m.note?', '+esc(m.note):''}</div></span><span>${nl(Math.ceil(m.perDay*S.days-1e-9))} ${esc(m.unit)} voor ${S.days} dagen</span>${edit?`<button class="x" data-delmed="${m.id}" aria-label="${esc(m.name)} verwijderen">✕</button>`:''}</div>`).join('');
 V.Medicatie=()=>`<p class="mut">Zet hier wat iedereen dagelijks nodig heeft${S.dogs.length?', ook de honden':''}. De benodigde hoeveelheid komt vanzelf bij Voorraad en op de boodschappenlijst, waar je ook de houdbaarheidsdatum invult.</p>
   ${medList(true)||'<p>Nog geen medicijnen ingevuld.</p>'}
   <h2>Medicijn toevoegen</h2><form class="card grid" id="addmed">
-  <label class="f">Voor wie<select id="m-who">${[...S.people,...S.dogs].map(x=>`<option>${esc(x.name)}</option>`).join('')}</select></label>
+  <label class="f">Voor wie<select id="m-who">${[...S.people.map(p=>['p'+p.pid,p.name]),...S.dogs.map(d=>['d'+d.did,d.name])].map(([id,n])=>`<option value="${id}">${esc(n)}</option>`).join('')}</select></label>
   <label class="f">Medicijn en sterkte<input id="m-name" type="text" required></label>
   <label class="f">Aantal per dag<input id="m-per" type="number" min="0.1" step="any" value="1" required></label>
   <label class="f">Eenheid<select id="m-unit">${['tabletten','capsules','ml','pufjes','doses','pleisters'].map(u=>`<option>${u}</option>`).join('')}</select></label>
@@ -326,7 +349,7 @@ V.Voorraad=()=>{
 const shopping=()=>items().filter(i=>!done(i)).map(i=>({...i,miss:Math.round((i.qty-have(i))*10)/10}));
 V.Boodschappen=()=>{
   const l=shopping();
-  return `<p class="np">${online?'':'<button class="pri" data-act="print">Afdrukken</button> '}<button data-act="copy">Kopieer voor de gezinsapp</button> <span class="mut" id="msg"></span></p>
+  return `<p class="np"><button class="pri" data-act="pdf-shop">Download PDF</button> ${online?'':'<button data-act="print">Afdrukken</button> '}<button data-act="copy">Kopieer voor de gezinsapp</button> <span class="mut" id="msg"></span></p>
   <p class="mut np">Aanvinken zet het artikel als gekocht bij je voorraad.</p>`+
   (l.length?CATS.map(c=>{const x=l.filter(i=>i.cat===c);return x.length?`<h2>${c}</h2><div class="card">${x.map(i=>`<label class="c"><input type="checkbox" data-buy="${i.id}"><span>${esc(i.name)}: <b>${nl(i.miss)} ${esc(i.unit)}</b></span></label>`).join('')}</div>`:''}).join(''):'<div class="card ok">Alles is in huis. Goed bezig!</div>');
 };
@@ -335,10 +358,10 @@ const BABYBAG=['Luiers en billendoekjes','Flesvoeding, flessen en water','Extra 
 const CATBAG=['Reismand','Voer en water voor 3 dagen','Dierenpaspoort en recente foto','Dekentje met vertrouwde geur','Medicijnen'];
 const DOGBAG=['Draagtas of bench die de rug ondersteunt','Riem, tuigje en penning met telefoonnummer','Voer voor 3 dagen en opvouwbare bak','Water','Dierenpaspoort en recente foto (met baasje erop)','Dekentje met vertrouwde geur','Poepzakjes','Medicijnen'];
 V.Vluchttas=()=>`<p class="mut">Eén tas per persoon${pets()?' en per huisdier':''}. Zet ze bij elkaar op een vaste plek.</p><div class="grid">`+
-  S.people.map((p,n)=>`<div class="card"><h3>${esc(p.name)}</h3>${p.type==='baby'?BABYBAG.map((t,i)=>check(`bag-b${n}-${i}`,t)).join(''):BAG.map((t,i)=>check(`bag-p${n}-${i}`,t)).join('')}</div>`).join('')+
-  S.dogs.map((d,n)=>`<div class="card"><h3>🐾 ${esc(d.name)}</h3>${DOGBAG.map((t,i)=>check(`bag-d${n}-${i}`,t)).join('')}</div>`).join('')+
+  S.people.map((p,n)=>`<div class="card"><h3>${esc(p.name)}</h3>${p.type==='baby'?BABYBAG.map((t,i)=>check(`bag-b${p.pid}-${i}`,t)).join(''):BAG.map((t,i)=>check(`bag-p${p.pid}-${i}`,t)).join('')}</div>`).join('')+
+  S.dogs.map((d,n)=>`<div class="card"><h3>🐾 ${esc(d.name)}</h3>${DOGBAG.map((t,i)=>check(`bag-d${d.did}-${i}`,t)).join('')}</div>`).join('')+
   Array.from({length:S.cats},(_,n)=>`<div class="card"><h3>🐾 Kat ${n+1}</h3>${CATBAG.map((t,i)=>check(`bag-c${n}-${i}`,t)).join('')}</div>`).join('')+'</div>';
-const TASKS=()=>['Gas, water en stroom uitschakelen',...S.dogs.map(d=>d.name+' meenemen'),'Vluchttassen pakken','Medicijnen en documenten meenemen','Buren controleren','Contactpersoon inlichten','Deuren en ramen sluiten'];
+const TASKS=()=>[['gas','Gas, water en stroom uitschakelen'],...S.dogs.map(d=>['dog-'+d.did,d.name+' meenemen']),['bags','Vluchttassen pakken'],['meds','Medicijnen en documenten meenemen'],['buren','Buren controleren'],['contact','Contactpersoon inlichten'],['deuren','Deuren en ramen sluiten']];
 V.Noodplan=()=>`<div class="card"><h3>Bij levensgevaar: bel 112</h3><span class="mut">Volg de regionale omroep (rampenzender) en NL-Alert.</span></div>
   <h2>Afspraken</h2><div class="card grid">
   ${field('plan.meet1','Ontmoetingsplek dichtbij','text','bv. de brievenbus op de hoek')}
@@ -347,19 +370,41 @@ V.Noodplan=()=>`<div class="card"><h3>Bij levensgevaar: bel 112</h3><span class=
   ${field('plan.phone','Telefoon contactpersoon','tel')}
   ${field('plan.gas','Waar zit de hoofdkraan gas?')}
   ${field('plan.meter','Waar zitten water en meterkast?')}</div>
-  <h2>Telefoonnummers gezin</h2><div class="card grid">${S.people.map((p,i)=>p.type==='baby'?'':field('plan.tel'+i,p.name,'tel')).join('')}${field('plan.gp','Huisarts','tel')}${pets()?field('plan.vet','Dierenarts (en spoednummer)','tel'):''}</div>
-  <h2>Wie doet wat?</h2><div class="card">${TASKS().map((t,i)=>`<div class="row"><span class="n">${esc(t)}</span><select aria-label="${esc(t)}" data-owner="${i}"><option value="">Nog niemand</option>${S.people.map((p,n)=>`<option value="${n}" ${String(S.owner[i])===String(n)?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>`).join('')}</div>
+  <h2>Telefoonnummers gezin</h2><div class="card grid">${S.people.map(p=>p.type==='baby'?'':field('plan.tel'+p.pid,p.name,'tel')).join('')}${field('plan.gp','Huisarts','tel')}${pets()?field('plan.vet','Dierenarts (en spoednummer)','tel'):''}</div>
+  <h2>Wie doet wat?</h2><div class="card">${TASKS().map(([id,t])=>`<div class="row"><span class="n">${esc(t)}</span><select aria-label="${esc(t)}" data-owner="${esc(id)}"><option value="">Nog niemand</option>${S.people.map(p=>`<option value="${p.pid}" ${S.owner[id]===p.pid?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>`).join('')}</div>
   <h2>Medicatie</h2>${medList(false)||'<p class="mut">Nog niets ingevuld bij Medicatie.</p>'}
   <h2>Notities</h2><textarea id="notes" data-path="plan.notes" aria-label="Notities">${esc(S.plan.notes)}</textarea>
-  ${online?'':'<p class="np"><button class="pri" data-act="print">Noodplan afdrukken</button></p>'}`;
+  <p class="np"><button class="pri" data-act="pdf-plan">Download PDF</button> ${online?'':'<button data-act="print">Afdrukken</button> '}<span class="mut" id="msg"></span></p>`;
 V.Honden=()=>(S.dogs.length?'':'<p class="mut">Geen honden in jullie huishouden. Pas dit aan bij Instellingen.</p>')+`<div class="grid">${S.dogs.map((d,i)=>`<div class="card"><h3>🐾 ${esc(d.name)}</h3>
-  ${field(`dogs.${i}.name`,'Naam')}${field(`dogs.${i}.kg`,'Gewicht (kg)','number')}${field(`dogs.${i}.food`,'Voer per dag (gram)','number')}${field(`dogs.${i}.chip`,'Chipnummer')}${field(`dogs.${i}.meds`,'Medicijnen / bijzonderheden')}</div>`).join('')}</div>
+  ${field(`dogs.${i}.name`,'Naam')}${field(`dogs.${i}.kg`,'Gewicht (kg)','number')}${field(`dogs.${i}.food`,'Voer per dag (gram)','number')}${field(`dogs.${i}.chip`,'Chipnummer')}${field(`dogs.${i}.meds`,'Bijzonderheden (medicijnen bij Medicatie)')}</div>`).join('')}</div>
   <h2>Let op in een noodsituatie</h2><div class="card">
   <p><b>Rug.</b> Honden met een lange rug, zoals teckels, zijn gevoelig voor hernia. Til met één hand onder de borst en één onder het achterlijf, rug recht. Laat ze niet van trappen of uit de auto springen.</p>
   <p><b>Giftig uit de noodvoorraad:</b> chocolade, rozijnen en druiven, ui en knoflook, xylitol (zoetstof), sommige noten (zoals macadamia) en paracetamol. Bewaar dit buiten hun bereik.</p>
   <p><b>Kou en stress.</b> Ze zitten laag bij de grond: houd ze droog en warm, en lijn ze altijd aan. Met vuurwerk of sirenes een rustige plek binnen.</p>
   <p class="mut">Opvanglocaties laten niet altijd honden toe. Spreek vooraf een logeeradres af.</p>
   ${field('plan.dogplace','Logeeradres voor de honden')}</div>`;
+const DEVICES=()=>{const n=S.people.length-count('baby');return [
+  // [sleutel, naam, watt-uur per eenheid, invulveld, standaard]
+  ['phone','Telefoons opladen',15,'Laadbeurten per dag',n],
+  ['router','Modem en wifi',15,'Uren per dag',0],
+  ['laptop','Laptop',50,'Uren per dag',0],
+  ['lamp','Ledlamp',5,'Uren per dag',0],
+  ['cpap','CPAP-apparaat (zonder verwarmde bevochtiger)',40,'Uren per dag',0],
+  ['fridge','Koelkast (gemiddeld)',40,'Uren per dag',0],
+  ['other','Ander apparaat',+S.use.watt||0,'Uren per dag',0]]};
+const useOf=(k,std)=>S.use[k]===undefined||S.use[k]===''?std:Math.max(0,+S.use[k]||0);
+const whDay=()=>sum(DEVICES(),([k,,wh,,std])=>wh*useOf(k,std));
+V['Stroom en koken']=()=>{const wh=whDay(), need=wh*S.days/0.85, tank=up10(need);
+  return `<p class="mut">Reken uit hoeveel stroom je nodig hebt als het net uitvalt. Kijk voor het echte verbruik op het typeplaatje van je apparaten.</p>
+  <div class="card">${DEVICES().map(([k,name,w,label,std])=>`<div class="row"><span class="n">${name}<div class="mut">${k==='phone'?'ongeveer 15 Wh per laadbeurt':k==='other'?'vul zelf het vermogen in':'ongeveer '+w+' watt'}</div></span>
+    ${k==='other'?`<label class="f">Watt<input id="use.watt" data-path="use.watt" type="number" min="0" value="${esc(S.use.watt??'')}"></label>`:''}
+    <label class="f">${label}<input id="use.${k}" data-path="use.${k}" type="number" min="0" step="any" value="${esc(S.use[k]??std)}"></label></div>`).join('')}</div>
+  <h2>Uitkomst</h2><p><b>${nl(Math.round(wh))} Wh per dag.</b> Voor ${S.days} dagen zonder bijladen heb je ongeveer <b>${nl(tank)} Wh</b> opslag nodig.</p>
+  <p class="mut">Een powerbank van 10.000 mAh is goed voor 2 à 3 telefoonladingen. ${wh?`Een powerstation van 1000 Wh houdt dit ongeveer ${nl(Math.floor(850/wh*10)/10)} dagen vol.`:''} Zonnepanelen leveren in de winter weinig. Heb je medische apparatuur op stroom? Overleg met de leverancier over noodstroom.</p>
+  <h2>Koken</h2><div class="card grid">${field('use.gas','Gas per dag (gram), leeg is automatisch','number',String((S.people.length-count('baby'))*15))}</div>
+  <p>Voor ${S.days} dagen: <b>${items().find(i=>i.id==='gas')?.qty??0} gasflesjes van 230 gram</b>, inclusief reserve. Dat is genoeg om water te koken en eten op te warmen.</p>
+  <p class="warn">Gebruik een barbecue of buitenbrander nooit binnen: koolmonoxide is dodelijk.</p>`};
+const up10=x=>Math.ceil(x/10)*10;
 V.Instellingen=()=>`<h2>Voorraad</h2><div class="card grid">
   <label class="f">Aantal dagen<select id="days" data-path="days">${[3,7,14,21].map(d=>`<option value="${d}" ${+S.days===d?'selected':''}>${d} dagen${d===3?' (advies overheid: 72 uur)':''}</option>`).join('')}</select></label>
   ${field('reserve','Reserve eten en drinken (%)','number')}</div>
@@ -378,6 +423,68 @@ const setupView=()=>`<form class="card" id="setup"><h2>Voor wie is de noodvoorra
   <h3 style="margin-top:16px">Huisdieren</h3><div>${num('s-dogs','Honden',S.dogs.length)}${num('s-cats','Katten',S.cats)}${num('s-other','Andere dieren',S.other,99)}</div>
   <h3 style="margin-top:16px">Hoe lang?</h3><label class="f">Aantal dagen<select id="s-days">${[3,7,14,21].map(d=>`<option value="${d}" ${+S.days===d?'selected':''}>${d} dagen${d===3?' (advies overheid: 72 uur)':''}</option>`).join('')}</select></label>
   <p class="warn" id="s-msg"></p><button class="pri">${S.setup?'Opslaan':'Start'}</button></form>`;
+// eenvoudige tekst-pdf, werkt zonder internet en zonder bibliotheek
+function makePdf(lines){
+  const clean=t=>String(t).replace(/€/g,'\x80').replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/[^\x20-\xff]/g,'?').replace(/[\\()]/g,'\\$&');
+  const rows=[];
+  for(const [text,size=11] of lines){
+    const max=Math.floor(495/(size*0.55)); let line='';
+    for(const w of String(text).split(/\s+/).flatMap(w=>w.match(new RegExp('.{1,'+max+'}','g'))||[''])){
+      if(line&&(line+' '+w).length>max){rows.push([line,size]);line=w} else line=line?line+' '+w:w;
+    }
+    rows.push([line,size]);
+  }
+  const pages=[[]]; let y=800;
+  for(const [t,size] of rows){
+    const h=size*1.6;
+    if(y-h<50){pages.push([]);y=800}
+    y-=h; pages.at(-1).push(`BT /F${size>11?2:1} ${size} Tf 50 ${y.toFixed(1)} Td (${clean(t)}) Tj ET`);
+  }
+  const font=b=>`<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica${b} /Encoding /WinAnsiEncoding >>`;
+  const obj=['<< /Type /Catalog /Pages 2 0 R >>',`<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_,i)=>5+i*2+' 0 R').join(' ')}] >>`,font(''),font('-Bold')];
+  pages.forEach((p,i)=>{const c=p.join('\n');
+    obj.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${6+i*2} 0 R >>`,`<< /Length ${c.length} >>\nstream\n${c}\nendstream`)});
+  let out='%PDF-1.4\n'; const at=obj.map((o,i)=>{const p=out.length;out+=`${i+1} 0 obj\n${o}\nendobj\n`;return p});
+  const x=out.length;
+  out+=`xref\n0 ${obj.length+1}\n0000000000 65535 f \n${at.map(p=>String(p).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<< /Size ${obj.length+1} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF`;
+  return Uint8Array.from(out,c=>c.charCodeAt(0));
+}
+const stamp=()=>new Date().toLocaleDateString('nl-NL');
+function shoppingLines(){
+  const l=shopping(), out=[['Boodschappenlijst noodvoorraad',18],['Gemaakt op '+stamp()+', voor '+S.days+' dagen']];
+  for(const c of CATS){const x=l.filter(i=>i.cat===c); if(!x.length) continue;
+    out.push([''],[c,13]); x.forEach(i=>out.push([`[  ]  ${i.name}: ${nl(i.miss)} ${i.unit}`]));}
+  if(!l.length) out.push([''],['Alles is in huis.']);
+  return out;
+}
+function planLines(){
+  const v=k=>S.plan[k]||'........................';
+  const name=pid=>S.people.find(p=>p.pid===pid)?.name||'nog niemand';
+  const out=[['Noodplan',18],['Gemaakt op '+stamp()],['Bij levensgevaar: bel 112. Volg de regionale omroep en NL-Alert.'],[''],['Afspraken',13]];
+  [['meet1','Ontmoetingsplek dichtbij'],['meet2','Ontmoetingsplek buiten de wijk'],['contact','Contactpersoon buiten de regio'],['phone','Telefoon contactpersoon'],['gas','Hoofdkraan gas'],['meter','Water en meterkast']].forEach(([k,t])=>out.push([t+': '+v(k)]));
+  out.push([''],['Telefoonnummers',13]);
+  S.people.filter(p=>p.type!=='baby').forEach(p=>out.push([p.name+': '+v('tel'+p.pid)]));
+  out.push(['Huisarts: '+v('gp')]); if(pets()) out.push(['Dierenarts: '+v('vet')]);
+  out.push([''],['Wie doet wat',13]); TASKS().forEach(([id,t])=>out.push([t+': '+name(S.owner[id])]));
+  out.push([''],['Medicatie',13]);
+  if(!S.meds.length) out.push(['Geen medicijnen ingevuld.']);
+  S.meds.forEach(m=>out.push([`${who(m)}: ${m.name}, ${nl(+m.perDay)} ${m.unit} per dag${m.note?' ('+m.note+')':''}`]));
+  if(S.dogs.length){out.push([''],['Honden',13]); S.dogs.forEach(d=>out.push([`${d.name}: ${d.kg} kg, ${d.food} g voer per dag, chip ${d.chip||'-'}${d.meds?', '+d.meds:''}`])); out.push(['Logeeradres: '+v('dogplace')]);}
+  if(S.plan.notes){out.push([''],['Notities',13]); String(S.plan.notes).split('\n').forEach(t=>out.push([t]));}
+  return out;
+}
+async function saveFile(filename,data,type){
+  if(online){
+    try{const dl=await window.claude.use('downloads'); if(!dl) throw 0; await dl.save({filename,data})}
+    catch(e){if($('msg')) $('msg').textContent='Het bestand is niet opgeslagen.'}
+    return;
+  }
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([data],{type}));
+  a.download=filename;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+const newId=()=>'x'+Math.random().toString(36).slice(2,8);
 function applySetup(){
   const n=id=>Math.min(+$(id).max,Math.max(0,Math.round(+$(id).value)||0));
   const men=n('s-men'), women=n('s-women'), kids=n('s-child'), babies=n('s-baby');
@@ -387,15 +494,15 @@ function applySetup(){
   const pick=(sex,want,label,kcal)=>{const known=adults.filter(p=>p.sex===sex);
     return Array.from({length:want},(_,i)=>{
       const old=known[i]||free.shift();
-      if(!old) return {name:label+' '+(i+1),kcal,type:'adult',sex};
+      if(!old) return {name:label+' '+(i+1),kcal,type:'adult',sex,pid:newId()};
       return {...old,sex,kcal:old.sex===sex||+old.kcal!==2250?old.kcal:kcal};
     })};
   const other=(t,want,label,kcal)=>{const old=S.people.filter(p=>p.type===t);
-    return Array.from({length:want},(_,i)=>old[i]||{name:label+' '+(i+1),kcal,type:t})};
+    return Array.from({length:want},(_,i)=>old[i]||{name:label+' '+(i+1),kcal,type:t,pid:newId()})};
   const v=pick('v',women,'Vrouw',2000), m=pick('m',men,'Man',2500);
   S.people=[...v,...m,...other('child',kids,'Kind',1800),...other('baby',babies,'Baby',0)];
   const nd=n('s-dogs');
-  S.dogs=Array.from({length:nd},(_,i)=>S.dogs[i]||{name:'Hond '+(i+1),kg:9,food:140,chip:'',meds:''});
+  S.dogs=Array.from({length:nd},(_,i)=>S.dogs[i]||{name:'Hond '+(i+1),kg:9,food:140,chip:'',meds:'',did:newId()});
   S.cats=n('s-cats'); S.other=n('s-other'); S.days=+$('s-days').value; S.setup=true;
   editing=false; tab='Overzicht'; save(); render(); scrollTo(0,0);
 }
@@ -437,20 +544,11 @@ document.addEventListener('click',e=>{
     navigator.clipboard.writeText(t).then(()=>$('msg').textContent='Gekopieerd',()=>$('msg').textContent='Kopiëren lukt niet in deze browser');
   }
   else if(d.act==='export') backup();
+  else if(d.act==='pdf-shop') saveFile('boodschappenlijst-noodvoorraad.pdf',new Blob([makePdf(shoppingLines())],{type:'application/pdf'}),'application/pdf');
+  else if(d.act==='pdf-plan') saveFile('noodplan.pdf',new Blob([makePdf(planLines())],{type:'application/pdf'}),'application/pdf');
 });
 let pending=null;
-async function backup(){
-  const filename='noodvoorraad-backup-'+new Date().toISOString().slice(0,10)+'.json', data=JSON.stringify(S,null,1);
-  if(online){
-    try{const dl=await window.claude.use('downloads'); if(!dl) throw 0; await dl.save({filename,data})}
-    catch(e){$('msg').textContent='De back-up is niet opgeslagen.'}
-    return;
-  }
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));
-  a.download=filename;a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-}
+const backup=()=>saveFile('noodvoorraad-backup-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(S,null,1),'application/json');
 document.addEventListener('change',e=>{
   const t=e.target,d=t.dataset;
   if(t.id==='import'){
@@ -475,7 +573,7 @@ document.addEventListener('submit',e=>{
   e.preventDefault();
   if(e.target.id==='setup') return applySetup();
   if(e.target.id==='addmed'){
-    S.meds.push({id:'m'+Date.now(),who:$('m-who').value,name:$('m-name').value.trim(),perDay:+$('m-per').value,unit:$('m-unit').value,note:$('m-note').value.trim()});
+    S.meds.push({id:'m'+Date.now(),whoId:$('m-who').value,who:$('m-who').selectedOptions[0].text,name:$('m-name').value.trim(),perDay:+$('m-per').value,unit:$('m-unit').value,note:$('m-note').value.trim()});
     document.activeElement.blur();save();render();return;
   }
   S.custom.push({id:'c'+Date.now(),name:$('a-name').value.trim(),qty:$('a-qty').value,unit:$('a-unit').value,cat:$('a-cat').value});
