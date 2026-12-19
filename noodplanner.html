@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Onze noodvoorraad · 4 mensen, 2 teckels</title>
+<meta name="claude:search" content="Een Nederlandse noodvoorraad-planner voor een gezin met twee teckels. Je houdt voorraad, houdbaarheid, boodschappen, vluchttassen en een noodplan bij.">
+<style>
+:root{--bg:#f4efe6;--card:#fffdf8;--ink:#2b231d;--mut:#75685c;--line:#e2d8c8;--acc:#8a4b22;--acc2:#2f5d4a;--warn:#a8341f;--soft:#efe5d4}
+@media (prefers-color-scheme:dark){:root{--bg:#1b1713;--card:#25201b;--ink:#f1e9dd;--mut:#b0a294;--line:#3b332b;--acc:#d9955f;--acc2:#7fbf9f;--warn:#ff8a70;--soft:#302920}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{max-width:960px;margin:0 auto;padding:20px 16px 6px;display:flex;gap:14px;align-items:center}
+header h1{margin:0;font:700 26px/1.15 Georgia,serif}
+header p{margin:2px 0 0;color:var(--mut)}
+header svg{width:96px;flex:none;color:var(--acc)}
+nav{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
+nav div{max-width:960px;margin:0 auto;display:flex;gap:6px;overflow-x:auto;padding:8px 16px}
+nav button{white-space:nowrap}
+main{max-width:960px;margin:0 auto;padding:16px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:7px 14px;cursor:pointer}
+button.on,button.pri{background:var(--acc);border-color:var(--acc);color:var(--card)}
+input,select,textarea{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 8px;max-width:100%}
+input[type=number]{width:84px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc2);flex:none}
+textarea{width:100%;min-height:70px}
+h2{font:700 21px Georgia,serif;margin:22px 0 10px}
+h2:first-child{margin-top:0}
+h3{margin:0 0 8px;font-size:16px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.big{font:700 30px Georgia,serif}
+.mut{color:var(--mut);font-size:14px}
+.warn{color:var(--warn);font-weight:600}
+.ok{color:var(--acc2);font-weight:600}
+.bar{height:8px;background:var(--soft);border-radius:9px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--acc2)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row .n{flex:1 1 220px;min-width:0}
+label.f{display:block;font-size:13px;color:var(--mut)}
+label.f input,label.f select{display:block;margin-top:2px;color:var(--ink);font-size:16px}
+label.f input[type=text],label.f input[type=tel]{width:100%}
+label.c{display:flex;gap:10px;align-items:flex-start;padding:5px 0}
+.x{border:0;background:none;color:var(--mut);padding:4px 8px}
+@media print{nav,header svg,.np{display:none!important}body{background:#fff;color:#000}.card{break-inside:avoid;border-color:#999}}
+</style>
+</head>
+<body>
+<header>
+<svg viewBox="0 0 120 64" fill="currentColor" role="img" aria-label="Teckel">
+<path d="M18 26c10-4 50-3 62-4 3-9 9-15 17-14 6 1 8 6 12 8l9 3c2 1 1 6-3 7l-14 2c-2 8-6 13-12 15l1 13h-7l-4-12c-12 3-30 3-42 0l-3 12h-7l1-14c-6-3-9-7-9-11C11 29 6 24 3 15c5 3 9 9 15 11z"/>
+<path d="M90 12c-8 2-11 14-8 24 6 1 11-8 12-18z" style="fill:var(--ink);opacity:.45"/>
+</svg>
+<div><h1>Onze noodvoorraad</h1><p id="sub"></p></div>
+</header>
+<nav><div id="nav"></div></nav>
+<main id="main"></main>
+
+<script>
+const KEY='gezinsnoodpakket-v1';
+const TABS=['Overzicht','Voorraad','Boodschappen','Vluchttas','Noodplan','Teckels','Instellingen'];
+const DEF={days:7,reserve:10,
+people:[{name:'Vrouw',kcal:2000},{name:'Man',kcal:2500},{name:'Kind 1',kcal:2250},{name:'Kind 2',kcal:2250}],
+dogs:[{name:'Teckel 1',kg:9,food:140,chip:'',meds:''},{name:'Teckel 2',kg:9,food:140,chip:'',meds:''}],
+have:{},exp:{},custom:[],checks:{},plan:{},owner:{}};
+
+function clean(d){
+  const s=Object.assign(structuredClone(DEF),d||{});
+  for(const k of ['people','dogs','custom']) if(!Array.isArray(s[k])) s[k]=structuredClone(DEF[k]);
+  for(const k of ['have','exp','checks','plan','owner']) if(!s[k]||typeof s[k]!=='object') s[k]={};
+  s.days=+s.days||7; s.reserve=+s.reserve||0;
+  s.custom=s.custom.filter(c=>c&&/^c\d+$/.test(c.id));
+  return s;
+}
+let S, saveOk=true, tab='Overzicht';
+try{S=clean(JSON.parse(localStorage.getItem(KEY)))}catch(e){S=clean();saveOk=false}
+const cache=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){saveOk=false}};
+
+// Online (claude.ai): elk onderdeel is een eigen document, zodat twee gezinsleden elkaar niet overschrijven.
+const online=!!window.claude?.use;
+const MAPS=['have','exp','checks','plan','owner'];
+function flat(s){
+  const o={days:s.days,reserve:s.reserve};
+  s.people.forEach((p,i)=>o['people~'+i]=p); s.dogs.forEach((d,i)=>o['dogs~'+i]=d);
+  s.custom.forEach(c=>o['custom~'+c.id]=c);
+  for(const m of MAPS) for(const [k,v] of Object.entries(s[m])) o[m+'~'+k]=v;
+  for(const k in o) o[k]=JSON.stringify(o[k]);
+  return o;
+}
+function unflat(o){
+  const s=structuredClone(DEF);
+  for(const k of Object.keys(o).sort()){
+    const i=k.indexOf('~'), g=i<0?k:k.slice(0,i), r=k.slice(i+1);
+    let v; try{v=JSON.parse(o[k])}catch(e){continue}
+    if(g==='days'||g==='reserve') s[g]=v;
+    else if((g==='people'||g==='dogs')&&s[g][r]&&v) s[g][r]=Object.assign(s[g][r],v);
+    else if(g==='custom') s.custom.push(v);
+    else if(MAPS.includes(g)) s[g][r]=v;
+  }
+  return clean(s);
+}
+let base=flat(S), col=null, sync=online?'Verbinden met de online opslag…':'';
+const queue={}, chain={};
+function write(k,v){
+  chain[k]=(chain[k]||Promise.resolve()).then(()=>v===undefined?col.doc(k).delete():col.doc(k).set({v}))
+    .catch(()=>{sync='Opslaan online is niet gelukt. Controleer je verbinding of je rechten.';render()});
+}
+function save(){
+  cache();
+  const now=flat(S);
+  if(online) for(const k of new Set([...Object.keys(now),...Object.keys(base)])){
+    if(now[k]===base[k]) continue;
+    if(col) write(k,now[k]); else queue[k]=now[k];
+  }
+  base=now;
+}
+const typing=()=>document.activeElement?.matches?.('input:not([type=checkbox]),textarea,select');
+let stale=false;
+async function connect(){
+  const fail=()=>{sync='Geen online opslag: wijzigingen blijven alleen op dit apparaat.';render()};
+  const timer=setTimeout(fail,10000);
+  const db=await window.claude.use('db');
+  if(!db){clearTimeout(timer);return fail()}
+  const c=db.collection('state');
+  c.onSnapshot(snap=>{
+    if(snap.metadata.fromCache&&snap.empty) return;
+    clearTimeout(timer);
+    const o={};
+    snap.docs.forEach(d=>o[d.id]=d.data().v);
+    const first=!col; col=c;
+    if(first) for(const k in queue){write(k,queue[k]); if(queue[k]===undefined) delete o[k]; else o[k]=queue[k]}
+    S=unflat(o); base=flat(S); cache(); sync='';
+    if(typing()) stale=true; else render();
+  },()=>{clearTimeout(timer);fail()});
+}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(stale&&!typing()){stale=false;render()}},0));
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const sum=(a,f)=>a.reduce((t,x)=>t+(+f(x)||0),0);
+const nl=n=>n.toLocaleString('nl-NL',{maximumFractionDigits:1});
+
+// [id, categorie, naam, eenheid, hoeveelheid, kcal per eenheid]
+function items(){
+  const D=+S.days, r=1+S.reserve/100, pd=S.people.length*D, n=S.people.length, nd=S.dogs.length;
+  const up=x=>Math.ceil(x-1e-9), half=x=>Math.ceil(x*2-1e-9)/2;
+  const list=[
+  ['water','Water','Drinkwater (mensen, 3 l per dag)','liter',up(pd*3*r)],
+  ['dogwater','Water','Drinkwater teckels','liter',half(sum(S.dogs,d=>d.kg)*0.06*D*r)],
+  ['washwater','Water','Water voor wassen en toilet','liter',up(pd*3)],
+  ['oats','Eten','Havermout of muesli','kg',half(pd*0.06*r),3750],
+  ['crack','Eten','Crackers, knäckebröd, beschuit','kg',half(pd*0.1*r),4200],
+  ['meals','Eten','Kant-en-klare maaltijden in blik/pot (400 g)','stuks',up(pd*r),450],
+  ['pasta','Eten','Rijst, pasta, couscous','kg',half(pd*0.06*r),3500],
+  ['veg','Eten','Groente en peulvruchten in blik/pot','kg',half(pd*0.2*r),500],
+  ['fruit','Eten','Fruit in blik of pot','kg',half(pd*0.15*r),650],
+  ['nuts','Eten','Noten en gedroogd fruit','kg',half(pd*0.04*r),6000],
+  ['spread','Eten','Pindakaas, jam, smeerkaas','kg',half(pd*0.03*r),5500],
+  ['milk','Eten','Houdbare melk of plantendrank','liter',up(pd*0.2*r),500],
+  ['choc','Eten','Koek, chocolade, repen','kg',half(pd*0.04*r),5000],
+  ['coffee','Eten','Koffie en thee','pakken',up(D/7)],
+  ['dogfood','Teckels','Hondenvoer (eigen merk)','kg',half(sum(S.dogs,d=>d.food)*D*r/1000)],
+  ['dogtreat','Teckels','Hondensnacks','zakjes',up(D/7)*nd],
+  ['poop','Teckels','Poepzakjes','stuks',nd*3*D],
+  ['pads','Teckels','Puppypads (als uitlaten niet kan)','stuks',nd*D],
+  ['dogmed','Teckels','Ontworming, vlooien-/tekenmiddel, eigen medicatie','set per hond',nd],
+  ['aid','Gezondheid','EHBO-doos (met tekentang)','stuks',1],
+  ['meds','Gezondheid','Eigen medicijnen, voorraad voor alle dagen','personen',n],
+  ['pain','Gezondheid','Paracetamol (buiten bereik van de honden)','doosjes',2],
+  ['therm','Gezondheid','Thermometer','stuks',1],
+  ['ors','Gezondheid','ORS-zakjes','stuks',n*3],
+  ['torch','Licht, warmte en stroom','Zaklamp of hoofdlamp','stuks',n],
+  ['batt','Licht, warmte en stroom','Reservebatterijen','sets',n],
+  ['radio','Licht, warmte en stroom','Radio op batterij of slinger','stuks',1],
+  ['power','Licht, warmte en stroom','Opgeladen powerbank','stuks',n],
+  ['blank','Licht, warmte en stroom','Warme deken of slaapzak','stuks',n],
+  ['stove','Licht, warmte en stroom','Kooktoestel voor buiten + brandstof','set',1],
+  ['match','Licht, warmte en stroom','Lucifers of aanstekers','stuks',3],
+  ['co','Licht, warmte en stroom','Koolmonoxidemelder','stuks',1],
+  ['tp','Hygiëne','Toiletpapier','rollen',up(pd/5)],
+  ['bags','Hygiëne','Vuilniszakken (ook voor noodtoilet)','stuks',D*3],
+  ['wipes','Hygiëne','Vochtige doekjes','pakken',up(pd/14)],
+  ['gel','Hygiëne','Desinfecterende handgel','flesjes',2],
+  ['period','Hygiëne','Maandverband of tampons','pakken',up(D/7)],
+  ['brush','Hygiëne','Tandpasta en tandenborstels','sets',n],
+  ['cash','Geld en gereedschap','Contant geld in kleine coupures (€ 70 per volwassene, richtbedrag)','euro',n*70],
+  ['opener','Geld en gereedschap','Handmatige blikopener','stuks',1],
+  ['tool','Geld en gereedschap','Zakmes of multitool','stuks',1],
+  ['tape','Geld en gereedschap','Ducttape','rollen',1],
+  ['whistle','Geld en gereedschap','Noodfluitje','stuks',n]];
+  const all=list.map(a=>({id:a[0],cat:a[1],name:a[2],unit:a[3],qty:a[4],kcal:a[5]||0}))
+    .concat(S.custom.map(c=>({id:c.id,cat:c.cat,name:c.name,unit:c.unit,qty:+c.qty||0,kcal:0,own:true})));
+  return all.filter(i=>i.qty>0);
+}
+const CATS=['Water','Eten','Teckels','Gezondheid','Licht, warmte en stroom','Hygiëne','Geld en gereedschap'];
+const have=i=>+S.have[i.id]||0;
+const done=i=>have(i)>=i.qty;
+const daysTo=d=>Math.ceil((new Date(d)-new Date(new Date().toDateString()))/864e5);
+const expiring=()=>items().filter(i=>S.exp[i.id]&&have(i)>0&&daysTo(S.exp[i.id])<=60).sort((a,b)=>S.exp[a.id].localeCompare(S.exp[b.id]));
+const progress=l=>l.length?Math.round(100*sum(l,i=>Math.min(1,have(i)/i.qty))/l.length):0;
+const bar=p=>`<div class="bar"><i style="width:${p}%"></i></div>`;
+const check=(key,text)=>`<label class="c"><input type="checkbox" data-check="${esc(key)}" ${S.checks[key]?'checked':''}><span>${esc(text)}</span></label>`;
+const field=(path,label,type='text',ph='')=>{const v=path.split('.').reduce((o,k)=>o?.[k],S);
+  return `<label class="f">${esc(label)}<input id="${path}" data-path="${path}" type="${type}" value="${esc(v)}" placeholder="${esc(ph)}"${type==='number'?' min="0" step="any"':''}></label>`};
+
+const V={};
+V.Overzicht=()=>{
+  const all=items(), open=all.filter(i=>!done(i)), ex=expiring();
+  const need=sum(S.people,p=>p.kcal);
+  const stock=sum(all,i=>i.kcal*have(i))+0, days=need?stock/need:0;
+  const water=sum(all.filter(i=>i.id==='water'),have), wd=water/(S.people.length*3||1);
+  return `<div class="grid">
+  <div class="card"><div class="mut">Voorraad compleet</div><div class="big">${progress(all)}%</div>${bar(progress(all))}<p class="mut">${open.length} van ${all.length} onderdelen nog aanvullen</p></div>
+  <div class="card"><div class="mut">Genoeg drinkwater voor</div><div class="big">${nl(wd)} dagen</div><p class="${wd>=3?'ok':'warn'}">${wd>=3?'Minimaal 72 uur gedekt':'Nog geen 72 uur gedekt'}</p></div>
+  <div class="card"><div class="mut">Genoeg eten voor (schatting)</div><div class="big">${nl(days)} dagen</div><p class="mut">Doel: ${S.days} dagen, ± ${nl(need)} kcal per dag samen</p></div></div>
+  <h2>Houdbaarheid</h2><div class="card">${ex.length?ex.map(i=>{const d=daysTo(S.exp[i.id]);return `<div class="row"><span class="n">${esc(i.name)}</span><span class="${d<=14?'warn':'mut'}">${d<0?'Over de datum':d===0?'Vandaag':'nog '+d+' dagen'}</span></div>`}).join(''):'<span class="mut">Niets dat binnen 60 dagen verloopt. Vul bij Voorraad de houdbaarheidsdatums in.</span>'}</div>
+  <h2>Begin hier</h2><div class="card">
+  ${check('start1','Namen en gewichten invullen bij Instellingen')}
+  ${check('start2','Drinkwater voor minstens 3 dagen in huis')}
+  ${check('start3','Ontmoetingsplek en contactpersoon afgesproken (Noodplan)')}
+  ${check('start4','Vluchttassen en teckeldraagtassen klaargezet')}</div>`;
+};
+V.Voorraad=()=>{
+  const all=items();
+  return `<p class="mut">Vul in wat je in huis hebt, voor ${S.days} dagen inclusief ${S.reserve}% reserve op eten en drinken. De hoeveelheden zijn richtlijnen.</p>`+
+  CATS.map(c=>{const l=all.filter(i=>i.cat===c);if(!l.length)return '';
+  return `<h2>${c} <span class="mut">${progress(l)}%</span></h2><div class="card">${l.map(i=>`<div class="row">
+  <div class="n">${done(i)?'<span class="ok">✓</span> ':''}${esc(i.name)}<div class="mut">Nodig: ${nl(i.qty)} ${esc(i.unit)}</div></div>
+  <label class="f">In huis<input id="h-${i.id}" type="number" min="0" step="any" data-have="${i.id}" value="${esc(S.have[i.id]??'')}"></label>
+  ${['Water','Eten','Teckels','Gezondheid'].includes(c)?`<label class="f">Houdbaar tot<input id="e-${i.id}" type="date" data-exp="${i.id}" value="${esc(S.exp[i.id]??'')}"></label>`:''}
+  <button data-full="${i.id}" title="Alles in huis">Alles ✓</button>
+  ${i.own?`<button class="x" data-del="${i.id}" aria-label="Verwijder">✕</button>`:''}</div>`).join('')}</div>`}).join('')+
+  `<h2>Zelf iets toevoegen</h2><form class="card row" id="add">
+  <label class="f">Wat<input id="a-name" required></label><label class="f">Aantal<input id="a-qty" type="number" min="0.1" step="any" value="1" required></label>
+  <label class="f">Eenheid<input id="a-unit" value="stuks"></label><label class="f">Groep<select id="a-cat">${CATS.map(c=>`<option>${c}</option>`).join('')}</select></label>
+  <button class="pri">Toevoegen</button></form>`;
+};
+const shopping=()=>items().filter(i=>!done(i)).map(i=>({...i,miss:Math.round((i.qty-have(i))*10)/10}));
+V.Boodschappen=()=>{
+  const l=shopping();
+  return `<p class="np">${online?'':'<button class="pri" data-act="print">Afdrukken</button> '}<button data-act="copy">Kopieer voor de gezinsapp</button> <span class="mut" id="msg"></span></p>
+  <p class="mut np">Aanvinken zet het artikel als gekocht bij je voorraad.</p>`+
+  (l.length?CATS.map(c=>{const x=l.filter(i=>i.cat===c);return x.length?`<h2>${c}</h2><div class="card">${x.map(i=>`<label class="c"><input type="checkbox" data-buy="${i.id}"><span>${esc(i.name)}: <b>${nl(i.miss)} ${esc(i.unit)}</b></span></label>`).join('')}</div>`:''}).join(''):'<div class="card ok">Alles is in huis. Goed bezig!</div>');
+};
+const BAG=['Waterfles (1 l) en houdbare snacks','Warme trui, sokken, regenjas','Zaklamp en powerbank met oplaadkabel','Kopie ID en verzekeringspas','Medicijnen en bril/lenzen','Tandenborstel en toiletartikelen','Contant geld','Briefje met telefoonnummers'];
+const DOGBAG=['Draagtas of bench die de rug ondersteunt','Riem, tuigje en penning met telefoonnummer','Voer voor 3 dagen en opvouwbare bak','Water','Dierenpaspoort en recente foto (met baasje erop)','Dekentje met vertrouwde geur','Poepzakjes','Medicijnen'];
+V.Vluchttas=()=>`<p class="mut">Eén tas per persoon, plus één per teckel. Zet ze bij elkaar op een vaste plek.</p><div class="grid">`+
+  S.people.map((p,n)=>`<div class="card"><h3>${esc(p.name)}</h3>${BAG.map((t,i)=>check(`bag-p${n}-${i}`,t)).join('')}</div>`).join('')+
+  S.dogs.map((d,n)=>`<div class="card"><h3>🐾 ${esc(d.name)}</h3>${DOGBAG.map((t,i)=>check(`bag-d${n}-${i}`,t)).join('')}</div>`).join('')+'</div>';
+const TASKS=()=>['Gas, water en stroom uitschakelen',...S.dogs.map(d=>d.name+' meenemen'),'Vluchttassen pakken','Medicijnen en documenten meenemen','Buren controleren','Contactpersoon inlichten','Deuren en ramen sluiten'];
+V.Noodplan=()=>`<div class="card"><h3>Bij levensgevaar: bel 112</h3><span class="mut">Volg de regionale omroep (rampenzender) en NL-Alert.</span></div>
+  <h2>Afspraken</h2><div class="card grid">
+  ${field('plan.meet1','Ontmoetingsplek dichtbij','text','bv. de brievenbus op de hoek')}
+  ${field('plan.meet2','Ontmoetingsplek buiten de wijk')}
+  ${field('plan.contact','Contactpersoon buiten de regio')}
+  ${field('plan.phone','Telefoon contactpersoon','tel')}
+  ${field('plan.gas','Waar zit de hoofdkraan gas?')}
+  ${field('plan.meter','Waar zitten water en meterkast?')}</div>
+  <h2>Telefoonnummers gezin</h2><div class="card grid">${S.people.map((p,i)=>field('plan.tel'+i,p.name,'tel')).join('')}${field('plan.gp','Huisarts','tel')}${field('plan.vet','Dierenarts (en spoednummer)','tel')}</div>
+  <h2>Wie doet wat?</h2><div class="card">${TASKS().map((t,i)=>`<div class="row"><span class="n">${esc(t)}</span><select aria-label="${esc(t)}" data-owner="${i}"><option value="">Nog niemand</option>${S.people.map((p,n)=>`<option value="${n}" ${String(S.owner[i])===String(n)?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>`).join('')}</div>
+  <h2>Notities</h2><textarea id="notes" data-path="plan.notes" aria-label="Notities">${esc(S.plan.notes)}</textarea>
+  ${online?'':'<p class="np"><button class="pri" data-act="print">Noodplan afdrukken</button></p>'}`;
+V.Teckels=()=>`<div class="grid">${S.dogs.map((d,i)=>`<div class="card"><h3>🐾 ${esc(d.name)}</h3>
+  ${field(`dogs.${i}.name`,'Naam')}${field(`dogs.${i}.kg`,'Gewicht (kg)','number')}${field(`dogs.${i}.food`,'Voer per dag (gram)','number')}${field(`dogs.${i}.chip`,'Chipnummer')}${field(`dogs.${i}.meds`,'Medicijnen / bijzonderheden')}</div>`).join('')}</div>
+  <h2>Let op in een noodsituatie</h2><div class="card">
+  <p><b>Rug.</b> Teckels zijn gevoelig voor hernia. Til met één hand onder de borst en één onder het achterlijf, rug recht. Laat ze niet van trappen of uit de auto springen.</p>
+  <p><b>Giftig uit de noodvoorraad:</b> chocolade, rozijnen en druiven, ui en knoflook, xylitol (zoetstof), sommige noten (zoals macadamia) en paracetamol. Bewaar dit buiten hun bereik.</p>
+  <p><b>Kou en stress.</b> Ze zitten laag bij de grond: houd ze droog en warm, en lijn ze altijd aan. Met vuurwerk of sirenes een rustige plek binnen.</p>
+  <p class="mut">Opvanglocaties laten niet altijd honden toe. Spreek vooraf een logeeradres af.</p>
+  ${field('plan.dogplace','Logeeradres voor de teckels')}</div>`;
+V.Instellingen=()=>`<h2>Voorraad</h2><div class="card grid">
+  <label class="f">Aantal dagen<select id="days" data-path="days">${[3,7,14,21].map(d=>`<option value="${d}" ${+S.days===d?'selected':''}>${d} dagen${d===3?' (advies overheid: 72 uur)':''}</option>`).join('')}</select></label>
+  ${field('reserve','Reserve eten en drinken (%)','number')}</div>
+  <h2>Gezin</h2><div class="grid">${S.people.map((p,i)=>`<div class="card">${field(`people.${i}.name`,'Naam')}${field(`people.${i}.kcal`,'Kcal per dag','number')}</div>`).join('')}</div>
+  <p class="mut">De teckels pas je aan op het tabblad Teckels.</p>
+  <h2>Back-up en delen</h2><div class="card"><p>${online?'Alles wordt online bij deze pagina bewaard. Iedereen die je als bewerker of bijdrager toegang geeft, ziet en wijzigt dezelfde gegevens, ook de telefoonnummers. Maak toch af en toe een back-up.':'Alles wordt alleen in deze browser bewaard. Met een back-up zet je het over naar een telefoon of laptop van een ander gezinslid.'}</p><p class="mut" id="msg"></p>
+  <p><button class="pri" data-act="export">Back-up opslaan</button> <label class="f">Back-up terugzetten<input type="file" id="import" accept=".json,application/json"></label></p></div>`;
+
+function render(){
+  const focus=document.activeElement?.id;
+  $('sub').textContent=`${S.people.length} mensen · ${S.dogs.length} teckels · ${S.days} dagen`;
+  $('nav').innerHTML=TABS.map(t=>`<button data-tab="${t}" class="${t===tab?'on':''}">${t}</button>`).join('');
+  $('main').innerHTML=(sync?`<p class="warn">${sync}</p>`:'')+(saveOk||online?'':'<p class="warn">Deze browser bewaart niets. Maak een back-up bij Instellingen.</p>')+V[tab]();
+  if(focus&&$(focus)) $(focus).focus({preventScroll:true});
+}
+const set=(path,v)=>{const k=path.split('.'),last=k.pop();k.reduce((o,x)=>o[x],S)[last]=v};
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  const d=b.dataset;
+  if(d.tab){tab=d.tab;render();scrollTo(0,0)}
+  else if(d.full){S.have[d.full]=items().find(i=>i.id===d.full).qty;save();render()}
+  else if(d.del){
+    if(!d.sure){d.sure=1;b.textContent='Zeker weten?';return}
+    S.custom=S.custom.filter(c=>c.id!==d.del);delete S.have[d.del];delete S.exp[d.del];save();render();
+  }
+  else if(d.act==='restore'){S=clean(pending);pending=null;save();render()}
+  else if(d.act==='print') print();
+  else if(d.act==='copy'){
+    const t=shopping().map(i=>`- ${i.name}: ${nl(i.miss)} ${i.unit}`).join('\n');
+    navigator.clipboard.writeText(t).then(()=>$('msg').textContent='Gekopieerd',()=>$('msg').textContent='Kopiëren lukt niet in deze browser');
+  }
+  else if(d.act==='export') backup();
+});
+let pending=null;
+async function backup(){
+  const filename='noodvoorraad-backup-'+new Date().toISOString().slice(0,10)+'.json', data=JSON.stringify(S,null,1);
+  if(online){
+    try{const dl=await window.claude.use('downloads'); if(!dl) throw 0; await dl.save({filename,data})}
+    catch(e){$('msg').textContent='De back-up is niet opgeslagen.'}
+    return;
+  }
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+  a.download=filename;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+document.addEventListener('change',e=>{
+  const t=e.target,d=t.dataset;
+  if(t.id==='import'){
+    const f=t.files[0]; if(!f)return;
+    f.text().then(x=>{const j=JSON.parse(x);if(!Array.isArray(j.people))throw 0;
+      pending=j;$('msg').innerHTML='Huidige gegevens vervangen door deze back-up? <button data-act="restore">Ja, vervangen</button>'})
+    .catch(()=>$('msg').textContent='Dit is geen geldige back-up.');
+    return;
+  }
+  if(d.have!==undefined) S.have[d.have]=t.value;
+  else if(d.exp!==undefined) S.exp[d.exp]=t.value;
+  else if(d.check) S.checks[d.check]=t.checked;
+  else if(d.owner!==undefined) S.owner[d.owner]=t.value;
+  else if(d.buy){S.have[d.buy]=items().find(i=>i.id===d.buy).qty}
+  else if(d.path) set(d.path,t.value);
+  else return;
+  save();
+  // uitgesteld, zodat Tab naar het volgende veld blijft werken
+  setTimeout(render,0);
+});
+document.addEventListener('submit',e=>{
+  e.preventDefault();
+  S.custom.push({id:'c'+Date.now(),name:$('a-name').value.trim(),qty:$('a-qty').value,unit:$('a-unit').value,cat:$('a-cat').value});
+  save();render();
+});
+render();
+if(online) connect();
+</script>
+</body>
+</html>
