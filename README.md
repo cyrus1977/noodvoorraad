@@ -1,5 +1,5 @@
 # Noodvoorraad
 
-Noodvoorraad-planner voor 4 personen en 2 honden.
+Noodvoorraad-planner voor mensen, baby's en huisdieren.
 
 Open `index.html` in je browser. Werkt zonder internet; gegevens blijven in die browser.
