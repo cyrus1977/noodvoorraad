@@ -65,7 +65,7 @@ label.c{display:flex;gap:10px;align-items:flex-start;padding:5px 0}
 const KEY='gezinsnoodpakket-v1';
 const TABS=['Overzicht','Voorraad','Boodschappen','Vluchttas','Noodplan','Honden','Instellingen'];
 const DEF={days:7,reserve:10,
-people:[{name:'Vrouw',kcal:2000},{name:'Man',kcal:2500},{name:'Kind 1',kcal:2250},{name:'Kind 2',kcal:2250}],
+people:[{name:'Vrouw',kcal:2000,sex:'v'},{name:'Man',kcal:2500,sex:'m'},{name:'Kind 1',kcal:2250},{name:'Kind 2',kcal:2250}],
 dogs:[{name:'Hond 1',kg:9,food:140,chip:'',meds:''},{name:'Hond 2',kg:9,food:140,chip:'',meds:''}],
 have:{},exp:{},setup:false,cats:0,other:0,custom:[],checks:{},plan:{},owner:{}};
 
@@ -150,22 +150,22 @@ const nl=n=>n.toLocaleString('nl-NL',{maximumFractionDigits:1});
 const count=t=>S.people.filter(p=>p.type===t).length;
 // [id, categorie, naam, eenheid, hoeveelheid, kcal per eenheid]
 function items(){
-  const D=+S.days, r=1+S.reserve/100, nb=count('baby'), n=S.people.length-nb, all_=S.people.length, pd=n*D, nd=S.dogs.length, nc=+S.cats, no=+S.other;
+  const D=+S.days, r=1+S.reserve/100, nb=count('baby'), n=S.people.length-nb, all_=S.people.length, pd=n*D, fd=sum(S.people.filter(p=>p.type!=='baby'),p=>p.kcal)/2250*D, women=S.people.filter(p=>p.type==='adult'&&p.sex!=='m').length, nd=S.dogs.length, nc=+S.cats, no=+S.other;
   const up=x=>Math.ceil(x-1e-9), half=x=>Math.ceil(x*2-1e-9)/2;
   const list=[
   ['water','Water','Drinkwater (mensen, 3 l per dag)','liter',up(pd*3*r)],
   ['dogwater','Water','Drinkwater honden','liter',half(sum(S.dogs,d=>d.kg)*0.06*D*r)],
   ['washwater','Water','Water voor wassen en toilet','liter',up(all_*D*3)],
-  ['oats','Eten','Havermout of muesli','kg',half(pd*0.06*r),3750],
-  ['crack','Eten','Crackers, knäckebröd, beschuit','kg',half(pd*0.1*r),4200],
-  ['meals','Eten','Kant-en-klare maaltijden in blik/pot (400 g)','stuks',up(pd*r),450],
-  ['pasta','Eten','Rijst, pasta, couscous','kg',half(pd*0.06*r),3500],
-  ['veg','Eten','Groente en peulvruchten in blik/pot','kg',half(pd*0.2*r),500],
-  ['fruit','Eten','Fruit in blik of pot','kg',half(pd*0.15*r),650],
-  ['nuts','Eten','Noten en gedroogd fruit','kg',half(pd*0.04*r),6000],
-  ['spread','Eten','Pindakaas, jam, smeerkaas','kg',half(pd*0.03*r),5500],
-  ['milk','Eten','Houdbare melk of plantendrank','liter',up(pd*0.2*r),500],
-  ['choc','Eten','Koek, chocolade, repen','kg',half(pd*0.04*r),5000],
+  ['oats','Eten','Havermout of muesli','kg',half(fd*0.06*r),3750],
+  ['crack','Eten','Crackers, knäckebröd, beschuit','kg',half(fd*0.1*r),4200],
+  ['meals','Eten','Kant-en-klare maaltijden in blik/pot (400 g)','stuks',up(fd*r),450],
+  ['pasta','Eten','Rijst, pasta, couscous','kg',half(fd*0.06*r),3500],
+  ['veg','Eten','Groente en peulvruchten in blik/pot','kg',half(fd*0.2*r),500],
+  ['fruit','Eten','Fruit in blik of pot','kg',half(fd*0.15*r),650],
+  ['nuts','Eten','Noten en gedroogd fruit','kg',half(fd*0.04*r),6000],
+  ['spread','Eten','Pindakaas, jam, smeerkaas','kg',half(fd*0.03*r),5500],
+  ['milk','Eten','Houdbare melk of plantendrank','liter',up(fd*0.2*r),500],
+  ['choc','Eten','Koek, chocolade, repen','kg',half(fd*0.04*r),5000],
   ['coffee','Eten','Koffie en thee','pakken',up(D/7)],
   ['dogfood','Honden','Hondenvoer (eigen merk)','kg',half(sum(S.dogs,d=>d.food)*D*r/1000)],
   ['dogtreat','Honden','Hondensnacks','zakjes',up(D/7)*nd],
@@ -200,7 +200,7 @@ function items(){
   ['bags','Hygiëne','Vuilniszakken (ook voor noodtoilet)','stuks',D*3],
   ['wipes','Hygiëne','Vochtige doekjes','pakken',up(pd/14)],
   ['gel','Hygiëne','Desinfecterende handgel','flesjes',2],
-  ['period','Hygiëne','Maandverband of tampons','pakken',n?up(D/7):0],
+  ['period','Hygiëne','Maandverband of tampons','pakken',women*up(D/7)],
   ['brush','Hygiëne','Tandpasta en tandenborstels','sets',n],
   ['cash','Geld en gereedschap','Contant geld in kleine coupures (€ 70 per volwassene, € 30 per kind, richtbedrag)','euro',count('adult')*70+count('child')*30],
   ['opener','Geld en gereedschap','Handmatige blikopener','stuks',1],
@@ -300,19 +300,30 @@ V.Instellingen=()=>`<h2>Voorraad</h2><div class="card grid">
 
 let editing=false, loading=online;
 const num=(id,label,v,max=20)=>`<label class="f">${label}<input id="${id}" type="number" inputmode="numeric" min="0" max="${max}" step="1" value="${v}" required></label>`;
-const setupView=()=>`<form class="card" id="setup"><h2>Voor wie is de noodvoorraad?</h2><p class="mut">Alle hoeveelheden worden hierop berekend. Je kunt dit later aanpassen.</p>
-  <h3>Mensen</h3><div class="grid">${num('s-adult','Volwassenen',count('adult'))}${num('s-child','Kinderen (tot 18)',count('child'))}${num('s-baby',"Baby's",count('baby'))}</div>
+// volwassenen zonder ingevuld geslacht worden eerlijk verdeeld voorgesteld
+const split=()=>{const a=S.people.filter(p=>p.type==='adult'), m=a.filter(p=>p.sex==='m').length, v=a.filter(p=>p.sex==='v').length, u=a.length-m-v;
+  return {m:m+Math.floor(u/2),v:v+Math.ceil(u/2)}};
+const setupView=()=>`<form class="card" id="setup"><h2>Voor wie is de noodvoorraad?</h2><p class="mut">Alle hoeveelheden worden hierop berekend: een man rekenen we op 2500 kcal per dag, een vrouw op 2000, een kind op 1800. Je kunt dit later aanpassen.</p>
+  <h3>Mensen</h3><div class="grid">${num('s-men','Mannen',split().m)}${num('s-women','Vrouwen',split().v)}${num('s-child','Kinderen (tot 18)',count('child'))}${num('s-baby',"Baby's",count('baby'))}</div>
   <h3 style="margin-top:16px">Huisdieren</h3><div class="grid">${num('s-dogs','Honden',S.dogs.length)}${num('s-cats','Katten',S.cats)}${num('s-other','Andere dieren',S.other,99)}</div>
   <h3 style="margin-top:16px">Hoe lang?</h3><label class="f">Aantal dagen<select id="s-days">${[3,7,14,21].map(d=>`<option value="${d}" ${+S.days===d?'selected':''}>${d} dagen${d===3?' (advies overheid: 72 uur)':''}</option>`).join('')}</select></label>
   <p class="warn" id="s-msg"></p><button class="pri">${S.setup?'Opslaan':'Start'}</button></form>`;
 function applySetup(){
   const n=id=>Math.min(+$(id).max,Math.max(0,Math.round(+$(id).value)||0));
-  const want={adult:n('s-adult'),child:n('s-child'),baby:n('s-baby')};
-  if(!want.adult&&!want.child){$('s-msg').textContent='Vul minstens één volwassene of kind in.';return}
-  const label={adult:'Volwassene',child:'Kind',baby:'Baby'}, kcal={adult:2250,child:1800,baby:0};
-  // bestaande namen en instellingen blijven bij hetzelfde type
-  S.people=['adult','child','baby'].flatMap(t=>{const old=S.people.filter(p=>p.type===t);
-    return Array.from({length:want[t]},(_,i)=>old[i]||{name:label[t]+' '+(i+1),kcal:kcal[t],type:t})});
+  const men=n('s-men'), women=n('s-women'), kids=n('s-child'), babies=n('s-baby');
+  if(!men&&!women&&!kids){$('s-msg').textContent='Vul minstens één volwassene of kind in.';return}
+  // bestaande namen blijven; eerst wie al als man of vrouw bekend is
+  const adults=S.people.filter(p=>p.type==='adult'), free=adults.filter(p=>!p.sex);
+  const pick=(sex,want,label,kcal)=>{const known=adults.filter(p=>p.sex===sex);
+    return Array.from({length:want},(_,i)=>{
+      const old=known[i]||free.shift();
+      if(!old) return {name:label+' '+(i+1),kcal,type:'adult',sex};
+      return {...old,sex,kcal:old.sex===sex||+old.kcal!==2250?old.kcal:kcal};
+    })};
+  const other=(t,want,label,kcal)=>{const old=S.people.filter(p=>p.type===t);
+    return Array.from({length:want},(_,i)=>old[i]||{name:label+' '+(i+1),kcal,type:t})};
+  const v=pick('v',women,'Vrouw',2000), m=pick('m',men,'Man',2500);
+  S.people=[...v,...m,...other('child',kids,'Kind',1800),...other('baby',babies,'Baby',0)];
   const nd=n('s-dogs');
   S.dogs=Array.from({length:nd},(_,i)=>S.dogs[i]||{name:'Hond '+(i+1),kg:9,food:140,chip:'',meds:''});
   S.cats=n('s-cats'); S.other=n('s-other'); S.days=+$('s-days').value; S.setup=true;
