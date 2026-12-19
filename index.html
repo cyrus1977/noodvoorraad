@@ -2,7 +2,7 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Onze noodvoorraad</title>
 <meta name="claude:search" content="Een Nederlandse noodvoorraad-planner voor een huishouden met volwassenen, kinderen, baby's en huisdieren. Je houdt voorraad, houdbaarheid, boodschappen, vluchttassen en een noodplan bij.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20244%20120%22%20role%3D%22img%22%20aria-label%3D%22Teckel%20in%20%C3%A9%C3%A9n%20penlijn%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%238a4b22%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M8%2024C12%2046%2022%2058%2042%2057C82%2052%20118%2072%20156%2048C167%2040%20167%2017%20187%2017C203%2018%20201%2034%20215%2040C226%2045%20238%2048%20234%2058C231%2067%20220%2063%20222%2055C226%2046%20240%2052%20232%2062C220%2073%20202%2056%20180%2063C166%2066%20164%2030%20179%2024C196%2020%20196%2052%20186%2072C176%2096%20152%2094%20156%2074C158%2064%20166%2060%20174%2062C178%2074%20164%2084%20164%2097C164%20106%20172%20101%20179%20106C186%20114%20160%20117%20156%20108C152%2099%20156%2090%20147%2085C122%2094%2096%2074%2070%2081C62%2089%2062%2099%2067%20106C74%20103%2086%20108%2077%20113C68%20117%2055%20115%2057%20105C60%2094%2060%2089%2050%2085C36%2085%2028%2072%2034%2063C38%2055%2048%2052%2058%2056%22/%3E%3C/g%3E%3Cpath%20d%3D%22M194%2030c3-2%206%201%204%203s-5%201-4-2%22%20fill%3D%22none%22%20stroke%3D%22%238a4b22%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E">
@@ -82,20 +82,55 @@ label.c input:checked+span{color:var(--mut);text-decoration:line-through}
 #setup h3{margin:32px 0 4px}
 #setup>button{margin-top:16px;padding:10px 40px}
 
+#tabbar,#toast:empty{display:none}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:3;width:min(440px,calc(100% - 32px));display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ink);color:var(--paper);border-radius:12px;padding:8px 8px 8px 16px;font-size:14px}
+#toast button{border-color:transparent;font-weight:600;white-space:nowrap}
+.group{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;border:0;border-top:1px solid var(--line);border-radius:0;padding:16px 0;text-align:left;font-size:18px;font-weight:600;scroll-margin-top:16px}
+.group span:last-child{font-size:14px;font-weight:400;color:var(--mut)}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.item .qty{display:flex;align-items:center;gap:4px}
+.item .qty button{width:40px;min-height:40px;padding:0;border-radius:50%}
+.item .qty input{width:64px;text-align:center}
+.item .qty button.full{margin-left:4px}
+.item .qty button.full.on{background:var(--ok);border-color:var(--ok);color:var(--paper)}
+.item .extra{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--mut)}
+.item .extra button{border:0;padding:0;min-height:32px;color:var(--blue)}
+.item .extra input{min-height:36px;padding:4px 8px}
+.links{display:flex;flex-direction:column}
+.links button{border:0;border-top:1px solid var(--line);border-radius:0;text-align:left;padding:18px 0;font-size:17px}
+.messages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.messages button{line-height:1.3;padding:8px 10px}
+.messages button.on{background:var(--tint);border-color:var(--blue);color:var(--blue);font-weight:600}
+.sendbar{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:8px;margin-bottom:20px}
+.sendbar a.btn{justify-content:center;min-height:56px;font-size:17px}
+
 @media (max-width:820px){
   .app{display:block;padding:0 20px}
   aside{display:contents}
-  header{padding:24px 0 8px}
-  header svg{width:132px;margin-bottom:12px}
-  nav{position:sticky;top:0;z-index:2;background:var(--paper);margin:0 -20px;border-bottom:1px solid var(--line)}
-  #nav{flex-direction:row;overflow-x:auto;margin:0;padding:8px 16px}
-  main{padding:32px 0 64px}
+  nav{display:none}
+  header{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 14px;align-items:center;padding:14px 0 10px;border-bottom:1px solid var(--line)}
+  header svg{width:64px;margin:0;grid-row:span 2}
+  header h1{font-size:17px}
+  header p{margin:0;font-size:13px}
+  #update{grid-column:1/-1}
+  body.home header{display:block;border:0;padding:24px 0 0}
+  body.home header svg{width:132px;margin-bottom:12px}
+  body.home header h1{font-size:21px}
+  main{padding:24px 0 calc(150px + env(safe-area-inset-bottom))}
+  h2.title,main>h2:first-child{font-size:28px;margin-bottom:16px}
+  #tabbar:not([hidden]){display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:2;background:var(--paper);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  #tabbar button{border:0;padding:8px 0;min-height:48px;font-size:12px;color:var(--mut);white-space:nowrap}
+  #tabbar button.on{background:var(--tint);color:var(--blue);font-weight:600}
+  #tabbar button.sos{color:var(--warn);font-weight:700}
+  #toast{bottom:calc(80px + env(safe-area-inset-bottom))}
+  .item .qty button{width:36px}
+  .item .qty input{width:52px;padding:8px 4px}
   .days{grid-template-columns:52px minmax(0,1fr);row-gap:4px}
   .days span:last-child{grid-column:2;text-align:left}
   .days i{height:28px}
   .cat{grid-template-columns:minmax(0,1fr) 72px 44px}
 }
-@media print{nav,header svg,.np{display:none!important}.app{display:block;padding:0}aside{position:static;height:auto;padding:0}main{padding:16px 0}body{background:#fff;color:#000}.card{break-inside:avoid}}
+@media print{nav,#tabbar,#toast,header svg,.np{display:none!important}.app{display:block;padding:0}aside{position:static;height:auto;padding:0}main{padding:16px 0}body{background:#fff;color:#000}.card{break-inside:avoid}}
 </style>
 </head>
 <body>
@@ -115,10 +150,13 @@ label.c input:checked+span{color:var(--mut);text-decoration:line-through}
 </aside>
 <main id="main"></main>
 </div>
+<div id="toast" role="status"></div>
+<div id="tabbar"></div>
 
 <script>
 const KEY='gezinsnoodpakket-v1';
-const APP_VERSION=2; // bij élke wijziging ophogen, samen met VERSION in sw.js
+const APP_VERSION=3; // bij élke wijziging ophogen, samen met VERSION in sw.js
+const NOOD=['Noodbericht','Noodplan','Vluchttas'];
 const TABS=['Overzicht','Voorraad','Medicatie','Boodschappen','Stroom en koken','Vluchttas','Noodplan','Noodbericht','Honden','Instellingen'];
 const DEF={days:7,reserve:10,
 people:[{name:'Vrouw',kcal:2000,sex:'v'},{name:'Man',kcal:2500,sex:'m'},{name:'Kind 1',kcal:2250},{name:'Kind 2',kcal:2250}],
@@ -339,16 +377,25 @@ V.Medicatie=()=>`<p class="mut">Zet hier wat iedereen dagelijks nodig heeft${S.d
   <label class="f">Bijzonderheden<input id="m-note" type="text" placeholder="bv. koel bewaren"></label>
   <div><button class="pri">Medicijn toevoegen</button></div></form>
   <p class="mut">Bewaar ook een actueel medicatieoverzicht van de apotheek in de vluchttas.</p>`;
+const openCats=new Set(), showDate=new Set();
+let onlyMissing=false, undo=null;
+const stepOf=i=>i.unit==='kg'?0.5:i.unit==='euro'?10:1;
+const itemRow=(i,dated)=>`<div class="item"><div>${esc(i.name)}<div class="mut">Nodig: ${nl(i.qty)} ${esc(i.unit)}</div></div>
+  <div class="qty"><button data-stock="${i.id}" data-by="-1" aria-label="${esc(i.name)}: minder">−</button>
+  <input id="h-${i.id}" type="number" inputmode="decimal" min="0" step="any" placeholder="0" aria-label="${esc(i.name)}: in huis" data-have="${i.id}" value="${esc(S.have[i.id]??'')}">
+  <button data-stock="${i.id}" data-by="1" aria-label="${esc(i.name)}: meer">+</button>
+  <button class="full${done(i)?' on':''}" data-full="${i.id}" aria-label="${esc(i.name)}: alles in huis" title="Alles in huis">✓</button></div>
+  <div class="extra">${!dated?'':S.exp[i.id]||showDate.has(i.id)?`<label>Houdbaar tot <input id="e-${i.id}" type="date" data-exp="${i.id}" value="${esc(S.exp[i.id]??'')}"></label>`:`<button data-date="${i.id}">Datum toevoegen</button>`}
+  ${i.own?`<button data-del="${i.id}">Verwijderen</button>`:''}</div></div>`;
 V.Voorraad=()=>{
   const all=items();
-  return `<p class="mut">Vul in wat je in huis hebt, voor ${S.days} dagen inclusief ${S.reserve}% reserve op eten en drinken. De hoeveelheden zijn richtlijnen.</p>`+
-  CATS.map(c=>{const l=all.filter(i=>i.cat===c);if(!l.length)return '';
-  return `<h2 id="cat-${CATS.indexOf(c)}">${c} <span class="mut">${progress(l)}%</span></h2><div class="card">${l.map(i=>`<div class="row">
-  <div class="n">${done(i)?'<span class="ok">✓</span> ':''}${esc(i.name)}<div class="mut">Nodig: ${nl(i.qty)} ${esc(i.unit)}</div></div>
-  <label class="f">In huis<input id="h-${i.id}" type="number" min="0" step="any" data-have="${i.id}" value="${esc(S.have[i.id]??'')}"></label>
-  ${['Water','Eten','Baby','Honden','Andere huisdieren','Gezondheid'].includes(c)?`<label class="f">Houdbaar tot<input id="e-${i.id}" type="date" data-exp="${i.id}" value="${esc(S.exp[i.id]??'')}"></label>`:''}
-  <button data-full="${i.id}" >Alles in huis</button>
-  ${i.own?`<button class="x" data-del="${i.id}" aria-label="Verwijder">✕</button>`:''}</div>`).join('')}</div>`}).join('')+
+  return `<p class="mut">Voor ${S.days} dagen, met ${S.reserve}% reserve op eten en drinken. Het vinkje betekent: alles in huis.</p>
+  <label class="c"><input type="checkbox" data-missing="1" ${onlyMissing?'checked':''}><span style="text-decoration:none;color:inherit">Alleen tonen wat ontbreekt</span></label>`+
+  CATS.map((c,n)=>{const l=all.filter(i=>i.cat===c);if(!l.length)return '';
+    const open=openCats.has(c), shown=onlyMissing?l.filter(i=>!done(i)):l, miss=l.filter(i=>!done(i)).length;
+    const dated=['Water','Eten','Baby','Honden','Andere huisdieren','Gezondheid'].includes(c);
+    return `<button class="group" id="cat-${n}" data-group="${n}" aria-expanded="${open}"><span>${open?'▾':'▸'} ${c}</span><span>${miss?miss+' te gaan':'compleet'}</span></button>
+    ${open?(shown.map(i=>itemRow(i,dated)).join('')||'<p class="mut">Alles in huis.</p>'):''}`}).join('')+
   `<h2>Zelf iets toevoegen</h2><form class="card row" id="add">
   <label class="f">Wat<input id="a-name" required></label><label class="f">Aantal<input id="a-qty" type="number" min="0.1" step="any" value="1" required></label>
   <label class="f">Eenheid<input id="a-unit" value="stuks"></label><label class="f">Groep<select id="a-cat">${CATS.filter(c=>(c!=='Honden'||S.dogs.length)&&(c!=='Andere huisdieren'||S.cats+S.other)&&(c!=='Baby'||count('baby'))).map(c=>`<option>${c}</option>`).join('')}</select></label>
@@ -433,16 +480,19 @@ V.Noodbericht=()=>{
   const list=[...S.people.filter(p=>p.type!=='baby').map(p=>[p.name,intl(S.plan['tel'+p.pid])]),[S.plan.contact||'Contactpersoon',intl(S.plan.phone)]];
   const known=list.filter(x=>x[1]), canLocate=!online&&'geolocation' in navigator;
   return `<p class="warn">Bij levensgevaar: bel 112.</p>
-  <div class="choices">${messages().map(([label,text],i)=>`<button data-msg="${i}" class="${(note??messages()[0][1])===text?'on':''}">${esc(label)}</button>`).join('')}</div>
+  <div class="messages">${messages().map(([label,text],i)=>`<button data-msg="${i}" class="${(note??messages()[0][1])===text?'on':''}">${esc(label)}</button>`).join('')}</div>
+  <div class="sendbar">${send('wa','','Verstuur met WhatsApp',true)}${send('sms','','Sms')}</div>
   <label class="f">Bericht (je kunt het aanpassen)<textarea id="note">${esc(note??messages()[0][1])}</textarea></label>
   <p>${canLocate?(place?'<button data-act="no-location">Locatie weghalen</button>':'<button data-act="location">Voeg mijn locatie toe</button>'):''} <span class="mut" id="msg">${place?'Locatie wordt meegestuurd.':''}</span></p>
-  <h2>Versturen</h2><p>${send('wa','','WhatsApp: kies een groep of contact',true)} ${send('sms','','Sms')}</p>
+  <h2>Direct naar iemand</h2>
   ${known.map(([name,n])=>`<div class="row"><span class="n">${esc(name)}</span>${send('wa',n,'WhatsApp')}${send('sms',n,'Sms')}</div>`).join('')||'<p class="mut">Vul bij Noodplan telefoonnummers in om iemand direct te berichten.</p>'}
-  <p class="mut">WhatsApp opent met het bericht klaar; je drukt zelf op verzenden. Werkt mobiel internet niet, probeer dan sms.</p>`;
+  <p class="mut">WhatsApp opent met het bericht klaar; je drukt zelf op verzenden. Werkt mobiel internet niet, probeer dan sms.</p>
+  <h2>Bij de hand</h2><div class="links"><button data-tab="Noodplan">Noodplan</button><button data-tab="Vluchttas">Vluchttas</button></div>`;
 };
 const refreshLinks=()=>document.querySelectorAll('[data-send]').forEach(a=>a.href=(a.dataset.send==='wa'?waLink:smsLink)(a.dataset.nr));
 document.addEventListener('input',e=>{if(e.target.id==='note'){note=e.target.value;refreshLinks()}});
 
+V.Meer=()=>`<div class="links">${['Medicatie','Stroom en koken',...(S.dogs.length?['Honden']:[]),'Instellingen'].map(t=>`<button data-tab="${t}">${t}</button>`).join('')}</div>`;
 V.Instellingen=()=>`<h2>Voorraad</h2><div class="card grid">
   <label class="f">Aantal dagen<select id="days" data-path="days">${[3,7,14,21].map(d=>`<option value="${d}" ${+S.days===d?'selected':''}>${d} dagen${d===3?' (advies overheid: 72 uur)':''}</option>`).join('')}</select></label>
   ${field('reserve','Reserve eten en drinken (%)','number')}</div>
@@ -553,20 +603,39 @@ function render(){
   const some=(n,one,many)=>n?`${n} ${n===1?one:many}`:'';
   $('sub').textContent=S.setup?[some(S.people.length-nb,'persoon','mensen'),some(nb,'baby',"baby's"),some(S.dogs.length,'hond','honden'),some(S.cats,'kat','katten'),some(S.other,'ander dier','andere dieren'),'voor '+S.days+' dagen'].filter(Boolean).join(', '):'Welkom';
   if(tab==='Honden'&&!S.dogs.length) tab='Overzicht';
-  $('nav').parentElement.hidden=show||(!S.setup&&loading);
+  $('nav').parentElement.hidden=$('tabbar').hidden=show||(!S.setup&&loading);
+  document.body.classList.toggle('home',show||tab==='Overzicht');
   if(show){$('main').innerHTML=setupView();return}
   if(!S.setup){$('main').innerHTML=`<p class="mut">${sync}</p>`;return}
-  $('nav').innerHTML=TABS.filter(t=>t!=='Honden'||S.dogs.length).map(t=>`<button data-tab="${t}" class="${t===tab?'on':''}">${t}</button>`).join('');
-  $('main').innerHTML=(tab==='Overzicht'?'':`<h2 class="title">${tab}</h2>`)+(sync?`<p class="warn">${sync}</p>`:'')+(saveOk||online?'':'<p class="warn">Deze browser bewaart niets. Maak een back-up bij Instellingen.</p>')+V[tab]();
+  const visible=TABS.filter(t=>t!=='Honden'||S.dogs.length);
+  $('nav').innerHTML=visible.map(t=>`<button data-tab="${t}" class="${t===tab?'on':''}">${t}</button>`).join('');
+  const here=NOOD.includes(tab)?'Noodbericht':['Overzicht','Voorraad','Boodschappen'].includes(tab)?tab:'Meer';
+  $('tabbar').innerHTML=[['Overzicht','Overzicht'],['Voorraad','Voorraad'],['Boodschappen','Boodschappen'],['Noodbericht','Nood'],['Meer','Meer']]
+    .map(([t,label])=>`<button data-tab="${t}" class="${t===here?'on':''}${label==='Nood'?' sos':''}">${label}</button>`).join('');
+  $('main').innerHTML=(tab==='Overzicht'?'':`<h2 class="title">${tab==='Noodbericht'?'Nood':tab}</h2>`)+(sync?`<p class="warn">${sync}</p>`:'')+(saveOk||online?'':'<p class="warn">Deze browser bewaart niets. Maak een back-up bij Instellingen.</p>')+V[tab]();
   if(focus&&$(focus)) $(focus).focus({preventScroll:true});
+}
+let toastTimer;
+const hideToast=()=>{undo=null;clearTimeout(toastTimer);$('toast').innerHTML=''};
+function fill(id){
+  const i=items().find(x=>x.id===id);
+  if(done(i)) return;
+  undo={id,prev:S.have[id]??''}; S.have[id]=i.qty; save(); render();
+  $('toast').innerHTML=`<span>${esc(i.name)} staat op in huis.</span><button data-act="undo">Ongedaan maken</button>`;
+  clearTimeout(toastTimer); toastTimer=setTimeout(hideToast,10000);
 }
 const set=(path,v)=>{const k=path.split('.'),last=k.pop();k.reduce((o,x)=>o[x],S)[last]=v};
 
 document.addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b)return;
   const d=b.dataset;
-  if(d.tab){tab=d.tab;render();scrollTo(0,0);if(d.cat!==undefined)$('cat-'+d.cat)?.scrollIntoView({block:'start'})}
-  else if(d.full){S.have[d.full]=items().find(i=>i.id===d.full).qty;save();render()}
+  if(d.tab){tab=d.tab;hideToast();if(d.cat!==undefined)openCats.add(CATS[d.cat]);render();scrollTo(0,0);if(d.cat!==undefined)$('cat-'+d.cat)?.scrollIntoView({block:'start'})}
+  else if(d.full){fill(d.full)}
+  else if(d.stock){const i=items().find(x=>x.id===d.stock), step=stepOf(i);
+    S.have[d.stock]=Math.max(0,Math.round((have(i)+step*d.by)*10)/10);save();render()}
+  else if(d.group!==undefined){const c=CATS[d.group];openCats.has(c)?openCats.delete(c):openCats.add(c);render()}
+  else if(d.date){showDate.add(d.date);render();$('e-'+d.date)?.focus()}
+  else if(d.act==='undo'&&undo){S.have[undo.id]=undo.prev;hideToast();save();render()}
   else if(d.del){
     if(!d.sure){d.sure=1;b.textContent='Zeker weten?';return}
     S.custom=S.custom.filter(c=>c.id!==d.del);delete S.have[d.del];delete S.exp[d.del];save();render();
@@ -611,7 +680,8 @@ document.addEventListener('change',e=>{
   else if(d.exp!==undefined) S.exp[d.exp]=t.value;
   else if(d.check) S.checks[d.check]=t.checked;
   else if(d.owner!==undefined) S.owner[d.owner]=t.value;
-  else if(d.buy){S.have[d.buy]=items().find(i=>i.id===d.buy).qty}
+  else if(d.buy){fill(d.buy);return}
+  else if(d.missing){onlyMissing=t.checked;render();return}
   else if(d.path) set(d.path,t.value);
   else return;
   save();

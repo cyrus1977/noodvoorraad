@@ -1,6 +1,6 @@
 // Bewaart de app op het toestel, zodat hij ook zonder internet opent.
 // VERSION = gelijk aan APP_VERSION in index.html: bij élke wijziging beide één ophogen.
-const VERSION = 2;
+const VERSION = 3;
 const PREFIX = 'noodvoorraad-';
 const CACHE = PREFIX + 'v' + VERSION;
 
