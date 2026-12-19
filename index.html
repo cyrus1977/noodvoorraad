@@ -225,7 +225,7 @@ function items(){
   ['dogmed','Honden','Ontworming, vlooien-/tekenmiddel, eigen medicatie','set per hond',nd],
   ['aid','Gezondheid','EHBO-doos (met tekentang)','stuks',1],
   ['meds','Gezondheid','Eigen medicijnen (vul ze in bij Medicatie)','personen',S.meds.length?0:n],
-  ['pain','Gezondheid','Paracetamol (buiten bereik van de honden)','doosjes',2],
+  ['pain','Gezondheid',pets()?'Paracetamol (buiten bereik van huisdieren)':'Paracetamol','doosjes',2],
   ['therm','Gezondheid','Thermometer','stuks',1],
   ['babywater','Baby','Water voor flesvoeding en verzorging','liter',up(nb*D*1.25*r)],
   ['formula','Baby','Flesvoeding, poeder (alleen bij kunstvoeding)','kg',half(nb*D*0.14*r)],
@@ -263,6 +263,7 @@ function items(){
     .concat(S.custom.map(c=>({id:c.id,cat:c.cat,name:c.name,unit:c.unit,qty:+c.qty||0,kcal:0,own:true})));
   return all.filter(i=>i.qty>0);
 }
+const pets=()=>S.dogs.length+(+S.cats)+(+S.other);
 const CATS=['Water','Eten','Baby','Honden','Andere huisdieren','Gezondheid','Licht, warmte en stroom','Hygiëne','Geld en gereedschap'];
 const have=i=>+S.have[i.id]||0;
 const done=i=>have(i)>=i.qty;
@@ -291,13 +292,13 @@ V.Overzicht=()=>{
     return `<button class="cat" data-tab="Voorraad" data-cat="${n}"><span>${c}</span><i><b style="width:${pc}%"></b></i><span>${pc}%</span></button>`}).join('')}</div>
   <h2>Houdbaarheid</h2>${ex.length?ex.map(i=>{const d=daysTo(S.exp[i.id]);return `<div class="row"><span class="n">${esc(i.name)}</span><span class="${d<=14?'warn':'mut'}">${d<0?'Over de datum':d===0?'Vandaag':'nog '+d+' dagen'}</span></div>`}).join(''):'<p class="mut">Niets verloopt binnen 60 dagen. Vul bij Voorraad de datums in.</p>'}
   <h2>Eerste stappen</h2><div>
-  ${check('start1','Namen en gewichten invullen bij Instellingen')}
+  ${check('start1',S.dogs.length?'Namen en gewichten van de honden invullen':'Namen invullen bij Instellingen')}
   ${check('start2','Drinkwater voor minstens 3 dagen in huis')}
   ${check('start3','Ontmoetingsplek en contactpersoon afgesproken (Noodplan)')}
-  ${check('start4','Vluchttassen en hondendraagtassen klaargezet')}</div>`;
+  ${check('start4',S.dogs.length?'Vluchttassen en hondendraagtassen klaargezet':'Vluchttassen klaargezet')}</div>`;
 };
 const medList=edit=>S.meds.map(m=>`<div class="row"><span class="n">${esc(m.name)}<div class="mut">${esc(m.who)}: ${nl(+m.perDay)} ${esc(m.unit)} per dag${m.note?', '+esc(m.note):''}</div></span><span>${nl(Math.ceil(m.perDay*S.days-1e-9))} ${esc(m.unit)} voor ${S.days} dagen</span>${edit?`<button class="x" data-delmed="${m.id}" aria-label="${esc(m.name)} verwijderen">✕</button>`:''}</div>`).join('');
-V.Medicatie=()=>`<p class="mut">Zet hier wat iedereen dagelijks nodig heeft, ook de honden. De benodigde hoeveelheid komt vanzelf bij Voorraad en op de boodschappenlijst, waar je ook de houdbaarheidsdatum invult.</p>
+V.Medicatie=()=>`<p class="mut">Zet hier wat iedereen dagelijks nodig heeft${S.dogs.length?', ook de honden':''}. De benodigde hoeveelheid komt vanzelf bij Voorraad en op de boodschappenlijst, waar je ook de houdbaarheidsdatum invult.</p>
   ${medList(true)||'<p>Nog geen medicijnen ingevuld.</p>'}
   <h2>Medicijn toevoegen</h2><form class="card grid" id="addmed">
   <label class="f">Voor wie<select id="m-who">${[...S.people,...S.dogs].map(x=>`<option>${esc(x.name)}</option>`).join('')}</select></label>
@@ -319,7 +320,7 @@ V.Voorraad=()=>{
   ${i.own?`<button class="x" data-del="${i.id}" aria-label="Verwijder">✕</button>`:''}</div>`).join('')}</div>`}).join('')+
   `<h2>Zelf iets toevoegen</h2><form class="card row" id="add">
   <label class="f">Wat<input id="a-name" required></label><label class="f">Aantal<input id="a-qty" type="number" min="0.1" step="any" value="1" required></label>
-  <label class="f">Eenheid<input id="a-unit" value="stuks"></label><label class="f">Groep<select id="a-cat">${CATS.map(c=>`<option>${c}</option>`).join('')}</select></label>
+  <label class="f">Eenheid<input id="a-unit" value="stuks"></label><label class="f">Groep<select id="a-cat">${CATS.filter(c=>(c!=='Honden'||S.dogs.length)&&(c!=='Andere huisdieren'||S.cats+S.other)&&(c!=='Baby'||count('baby'))).map(c=>`<option>${c}</option>`).join('')}</select></label>
   <button class="pri">Toevoegen</button></form>`;
 };
 const shopping=()=>items().filter(i=>!done(i)).map(i=>({...i,miss:Math.round((i.qty-have(i))*10)/10}));
@@ -333,7 +334,7 @@ const BAG=['Waterfles (1 l) en houdbare snacks','Warme trui, sokken, regenjas','
 const BABYBAG=['Luiers en billendoekjes','Flesvoeding, flessen en water','Extra kleertjes en mutsje','Knuffel of speen','Draagdoek of draagzak','Medicijnen en groeiboekje'];
 const CATBAG=['Reismand','Voer en water voor 3 dagen','Dierenpaspoort en recente foto','Dekentje met vertrouwde geur','Medicijnen'];
 const DOGBAG=['Draagtas of bench die de rug ondersteunt','Riem, tuigje en penning met telefoonnummer','Voer voor 3 dagen en opvouwbare bak','Water','Dierenpaspoort en recente foto (met baasje erop)','Dekentje met vertrouwde geur','Poepzakjes','Medicijnen'];
-V.Vluchttas=()=>`<p class="mut">Eén tas per persoon en per huisdier. Zet ze bij elkaar op een vaste plek.</p><div class="grid">`+
+V.Vluchttas=()=>`<p class="mut">Eén tas per persoon${pets()?' en per huisdier':''}. Zet ze bij elkaar op een vaste plek.</p><div class="grid">`+
   S.people.map((p,n)=>`<div class="card"><h3>${esc(p.name)}</h3>${p.type==='baby'?BABYBAG.map((t,i)=>check(`bag-b${n}-${i}`,t)).join(''):BAG.map((t,i)=>check(`bag-p${n}-${i}`,t)).join('')}</div>`).join('')+
   S.dogs.map((d,n)=>`<div class="card"><h3>🐾 ${esc(d.name)}</h3>${DOGBAG.map((t,i)=>check(`bag-d${n}-${i}`,t)).join('')}</div>`).join('')+
   Array.from({length:S.cats},(_,n)=>`<div class="card"><h3>🐾 Kat ${n+1}</h3>${CATBAG.map((t,i)=>check(`bag-c${n}-${i}`,t)).join('')}</div>`).join('')+'</div>';
@@ -346,7 +347,7 @@ V.Noodplan=()=>`<div class="card"><h3>Bij levensgevaar: bel 112</h3><span class=
   ${field('plan.phone','Telefoon contactpersoon','tel')}
   ${field('plan.gas','Waar zit de hoofdkraan gas?')}
   ${field('plan.meter','Waar zitten water en meterkast?')}</div>
-  <h2>Telefoonnummers gezin</h2><div class="card grid">${S.people.map((p,i)=>p.type==='baby'?'':field('plan.tel'+i,p.name,'tel')).join('')}${field('plan.gp','Huisarts','tel')}${field('plan.vet','Dierenarts (en spoednummer)','tel')}</div>
+  <h2>Telefoonnummers gezin</h2><div class="card grid">${S.people.map((p,i)=>p.type==='baby'?'':field('plan.tel'+i,p.name,'tel')).join('')}${field('plan.gp','Huisarts','tel')}${pets()?field('plan.vet','Dierenarts (en spoednummer)','tel'):''}</div>
   <h2>Wie doet wat?</h2><div class="card">${TASKS().map((t,i)=>`<div class="row"><span class="n">${esc(t)}</span><select aria-label="${esc(t)}" data-owner="${i}"><option value="">Nog niemand</option>${S.people.map((p,n)=>`<option value="${n}" ${String(S.owner[i])===String(n)?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>`).join('')}</div>
   <h2>Medicatie</h2>${medList(false)||'<p class="mut">Nog niets ingevuld bij Medicatie.</p>'}
   <h2>Notities</h2><textarea id="notes" data-path="plan.notes" aria-label="Notities">${esc(S.plan.notes)}</textarea>
@@ -363,7 +364,7 @@ V.Instellingen=()=>`<h2>Voorraad</h2><div class="card grid">
   <label class="f">Aantal dagen<select id="days" data-path="days">${[3,7,14,21].map(d=>`<option value="${d}" ${+S.days===d?'selected':''}>${d} dagen${d===3?' (advies overheid: 72 uur)':''}</option>`).join('')}</select></label>
   ${field('reserve','Reserve eten en drinken (%)','number')}</div>
   <h2>Huishouden</h2><p><button class="pri" data-act="setup">Aantal mensen en huisdieren aanpassen</button></p><div class="grid">${S.people.map((p,i)=>`<div class="card">${field(`people.${i}.name`,'Naam')}${p.type==='baby'?'<p class="mut">Baby</p>':field(`people.${i}.kcal`,'Kcal per dag','number')}</div>`).join('')}</div>
-  <p class="mut">Gewicht en voer van de honden pas je aan op het tabblad Honden.</p>
+  ${S.dogs.length?'<p class="mut">Gewicht en voer van de honden pas je aan op het tabblad Honden.</p>':''}
   <h2>Back-up en delen</h2><div class="card"><p>${online?'Alles wordt online bij deze pagina bewaard. Iedereen die je als bewerker of bijdrager toegang geeft, ziet en wijzigt dezelfde gegevens, ook de telefoonnummers. Maak toch af en toe een back-up.':'Alles wordt alleen in deze browser bewaard. Met een back-up zet je het over naar een telefoon of laptop van een ander gezinslid.'}</p><p class="mut" id="msg"></p>
   <p><button class="pri" data-act="export">Back-up opslaan</button> <label class="f">Back-up terugzetten<input type="file" id="import" accept=".json,application/json"></label></p></div>`;
 
@@ -404,10 +405,11 @@ function render(){
   const show=editing||(!S.setup&&!loading), nb=count('baby');
   const some=(n,one,many)=>n?`${n} ${n===1?one:many}`:'';
   $('sub').textContent=S.setup?[some(S.people.length-nb,'persoon','mensen'),some(nb,'baby',"baby's"),some(S.dogs.length,'hond','honden'),some(S.cats,'kat','katten'),some(S.other,'ander dier','andere dieren'),'voor '+S.days+' dagen'].filter(Boolean).join(', '):'Welkom';
+  if(tab==='Honden'&&!S.dogs.length) tab='Overzicht';
   $('nav').parentElement.hidden=show||(!S.setup&&loading);
   if(show){$('main').innerHTML=setupView();return}
   if(!S.setup){$('main').innerHTML=`<p class="mut">${sync}</p>`;return}
-  $('nav').innerHTML=TABS.map(t=>`<button data-tab="${t}" class="${t===tab?'on':''}">${t}</button>`).join('');
+  $('nav').innerHTML=TABS.filter(t=>t!=='Honden'||S.dogs.length).map(t=>`<button data-tab="${t}" class="${t===tab?'on':''}">${t}</button>`).join('');
   $('main').innerHTML=(tab==='Overzicht'?'':`<h2 class="title">${tab}</h2>`)+(sync?`<p class="warn">${sync}</p>`:'')+(saveOk||online?'':'<p class="warn">Deze browser bewaart niets. Maak een back-up bij Instellingen.</p>')+V[tab]();
   if(focus&&$(focus)) $(focus).focus({preventScroll:true});
 }
