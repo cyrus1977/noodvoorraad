@@ -16,6 +16,7 @@ body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 "Avenir Nex
 aside{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;padding:40px 0}
 header svg{width:176px;display:block;color:var(--ink);margin-bottom:20px}
 header h1{margin:0;font-size:21px;line-height:1.25;font-weight:600;letter-spacing:-.01em}
+#update button{margin-top:12px;border:0;border-radius:99px;background:#b4500a;color:#fff;font-size:14px;font-weight:600;padding:6px 14px;min-height:36px}
 header p{margin:6px 0 0;color:var(--mut);font-size:14px;line-height:1.5}
 #nav{display:flex;flex-direction:column;gap:2px;margin-top:32px}
 main{padding:56px 0 96px;max-width:760px}
@@ -103,6 +104,7 @@ label.c input:checked+span{color:var(--mut);text-decoration:line-through}
 <path d="M194 30c3-2 6 1 4 3s-5 1-4-2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
 </svg>
 <h1>Onze noodvoorraad</h1><p id="sub"></p>
+<div id="update" role="status" hidden><button type="button" data-act="update">Nieuwe versie, tik om bij te werken</button></div>
 </header>
 <nav><div id="nav"></div></nav>
 </aside>
@@ -111,6 +113,7 @@ label.c input:checked+span{color:var(--mut);text-decoration:line-through}
 
 <script>
 const KEY='gezinsnoodpakket-v1';
+const APP_VERSION=1; // bij élke wijziging ophogen, samen met VERSION in sw.js
 const TABS=['Overzicht','Voorraad','Medicatie','Boodschappen','Stroom en koken','Vluchttas','Noodplan','Honden','Instellingen'];
 const DEF={days:7,reserve:10,
 people:[{name:'Vrouw',kcal:2000,sex:'v'},{name:'Man',kcal:2500,sex:'m'},{name:'Kind 1',kcal:2250},{name:'Kind 2',kcal:2250}],
@@ -410,6 +413,8 @@ V.Instellingen=()=>`<h2>Voorraad</h2><div class="card grid">
   ${field('reserve','Reserve eten en drinken (%)','number')}</div>
   <h2>Huishouden</h2><p><button class="pri" data-act="setup">Aantal mensen en huisdieren aanpassen</button></p><div class="grid">${S.people.map((p,i)=>`<div class="card">${field(`people.${i}.name`,'Naam')}${p.type==='baby'?'<p class="mut">Baby</p>':field(`people.${i}.kcal`,'Kcal per dag','number')}</div>`).join('')}</div>
   ${S.dogs.length?'<p class="mut">Gewicht en voer van de honden pas je aan op het tabblad Honden.</p>':''}
+  <h2>Versie</h2><div class="card"><p>Versie ${APP_VERSION}. ${online?'De Claude-versie werkt zichzelf bij.':canUpdate?'Staat er een nieuwe versie online, dan verschijnt bovenaan een oranje knop. Je gegevens blijven staan.':'Dit is een los bestand op je apparaat; het werkt zichzelf niet bij.'}</p>
+  ${canUpdate?'<p><button data-act="check-update">Zoek naar updates</button> <span class="mut" id="upd-msg"></span></p>':''}</div>
   <h2>Back-up en delen</h2><div class="card"><p>${online?'Alles wordt online bij deze pagina bewaard. Iedereen die je als bewerker of bijdrager toegang geeft, ziet en wijzigt dezelfde gegevens, ook de telefoonnummers. Maak toch af en toe een back-up.':'Alles wordt alleen in deze browser bewaard. Met een back-up zet je het over naar een telefoon of laptop van een ander gezinslid.'}</p><p class="mut" id="msg"></p>
   <p><button class="pri" data-act="export">Back-up opslaan</button> <label class="f">Back-up terugzetten<input type="file" id="import" accept=".json,application/json"></label></p></div>`;
 
@@ -544,6 +549,8 @@ document.addEventListener('click',e=>{
     navigator.clipboard.writeText(t).then(()=>$('msg').textContent='Gekopieerd',()=>$('msg').textContent='Kopiëren lukt niet in deze browser');
   }
   else if(d.act==='export') backup();
+  else if(d.act==='update') location.reload();
+  else if(d.act==='check-update') checkForUpdate();
   else if(d.act==='pdf-shop') saveFile('boodschappenlijst-noodvoorraad.pdf',new Blob([makePdf(shoppingLines())],{type:'application/pdf'}),'application/pdf');
   else if(d.act==='pdf-plan') saveFile('noodplan.pdf',new Blob([makePdf(planLines())],{type:'application/pdf'}),'application/pdf');
 });
@@ -579,8 +586,34 @@ document.addEventListener('submit',e=>{
   S.custom.push({id:'c'+Date.now(),name:$('a-name').value.trim(),qty:$('a-qty').value,unit:$('a-unit').value,cat:$('a-cat').value});
   save();render();
 });
+// ---------- Updates (alleen op een webadres, zoals GitHub Pages) ----------
+const canUpdate=!online&&'serviceWorker' in navigator&&location.protocol.startsWith('http');
+let swReg=null;
+const showUpdate=()=>{$('update').hidden=false};
+// vraagt de server welke versie online staat
+async function newerOnline(){
+  const t=await (await fetch(`sw.js?t=${Date.now()}`,{cache:'no-store'})).text();
+  return +(/const VERSION = (\d+)/.exec(t)?.[1]||0)>APP_VERSION;
+}
+async function checkForUpdate(){
+  const msg=t=>{if($('upd-msg')) $('upd-msg').textContent=t};
+  msg('Zoeken naar updates…');
+  try{
+    await swReg?.update();
+    if(await newerOnline()){showUpdate();msg('Er is een nieuwe versie.')} else msg('Je hebt de nieuwste versie.');
+  }catch(e){msg('Zoeken lukt nu niet. Heb je internet?')}
+}
 render();
 if(online) connect();
+if(canUpdate){
+  navigator.serviceWorker.register('sw.js').then(reg=>{
+    swReg=reg;
+    // bij openen, bij terugkomen en elk half uur kijken
+    const look=()=>{reg.update().catch(()=>{});newerOnline().then(n=>n&&showUpdate()).catch(()=>{})};
+    look(); document.addEventListener('visibilitychange',()=>{if(!document.hidden) look()});
+    setInterval(look,30*60000);
+  }).catch(()=>{});
+}
 </script>
 </body>
 </html>
